@@ -12,7 +12,7 @@ export const normalizeAvailabilityLabel = (value) => decodeAvailabilityLabel(val
 const AVAILABILITY_PATTERNS = [
   ["preorder", ["preorder", "pre-order", "pre order", "predobjednav", "predprodej"]],
   ["unavailable", ["outofstock", "out of stock", "neni skladem", "neni na sklade",
-    "not in stock", "nedostup", "vyprodan"]],
+    "not in stock", "nedostup", "vyprodan", "skladem 0 ks"]],
   ["available", ["instock", "in stock", "skladem", "do kosiku"]],
 ];
 
@@ -31,3 +31,11 @@ const SCHEMA_AVAILABILITY = {
 
 export const mapAvailabilityToSchema = (availabilityLabel) =>
   SCHEMA_AVAILABILITY[getAvailabilityTone(availabilityLabel)];
+
+// Compare amounts only within a currency. Missing codes sort last.
+export const compareOfferCurrencies = (left, right) => {
+  if (left === right) return 0;
+  if (!left || !right) return Number(Boolean(right)) - Number(Boolean(left));
+  if (left === "CZK" || right === "CZK") return left === "CZK" ? -1 : 1;
+  return left < right ? -1 : 1;
+};

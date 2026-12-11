@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import type { ProductSearchResult } from "../../types/product";
-import { formatAvailabilityLabel } from "../../utils/availability";
+import { formatAvailabilityLabel, getAvailabilityTone } from "../../utils/availability";
 import { formatPrice } from "../../utils/numberFormat";
 import { SkeletonImage } from "../skeleton";
 
@@ -62,7 +62,10 @@ const SearchResultMeta = ({
 }) => (
   <div className="flex shrink-0 items-center justify-end gap-3 sm:min-w-[240px]">
     {series.availabilityLabel ? (
-      <span className="max-w-40 truncate rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-primary">
+      <span className={`max-w-40 truncate rounded-full px-3 py-1 text-xs font-bold ${
+        getAvailabilityTone(series.availabilityLabel) === "available"
+          ? "bg-emerald-100 text-primary" : "bg-slate-100 text-muted"
+      }`}>
         {formatAvailabilityLabel(series.availabilityLabel, locale)}
       </span>
     ) : null}

@@ -1,3 +1,4 @@
+import { compareOfferCurrencies } from "../../shared/availability.mjs";
 import type { ProductSeries, SellerSeries } from "../types/product";
 import { getAvailabilityTone } from "./availability";
 
@@ -10,7 +11,10 @@ export const currentOffers = (series: ProductSeries): SellerSeries[] =>
     .filter((seller) => seller.latestPrice !== null)
     .sort(
       (left, right) =>
-        Number(isSellerAvailable(right)) - Number(isSellerAvailable(left)) || priceOrder(left, right),
+        Number(isSellerAvailable(right)) - Number(isSellerAvailable(left)) ||
+        compareOfferCurrencies(left.currency, right.currency) ||
+        priceOrder(left, right) ||
+        (left.seller < right.seller ? -1 : left.seller > right.seller ? 1 : 0),
     );
 export const lowestAvailableSeller = (series: ProductSeries): SellerSeries | null =>
   currentOffers(series).find(isSellerAvailable) ?? null;

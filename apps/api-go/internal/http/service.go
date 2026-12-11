@@ -25,6 +25,7 @@ type ServiceOptions struct {
 }
 
 type catalogRepository interface {
+	FetchFeatured(context.Context, []string, int) ([]catalog.FeaturedRow, error)
 	Fetch(context.Context, catalog.Filters) ([]catalog.Row, int64, error)
 	FetchOverview(context.Context) (catalog.Overview, error)
 	Search(context.Context, string, string, []string, int) ([]catalog.SuggestionRow, error)

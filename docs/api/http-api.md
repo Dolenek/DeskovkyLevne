@@ -78,7 +78,9 @@ and uses name and canonical slug as tie-breaks. Cache keys include the sort valu
 is calculated with the page query; an out-of-range non-zero offset uses a
 fallback count query.
 Catalog `q` uses the same 120-character limit as search suggestions.
-Catalog rows include `seller_count` from the canonical read model.
+Catalog rows include `seller_count` and nullable `offer_seller`. Pricing and
+availability fields use the [selected offer](../domain/product-model.md#current-offer-presentation).
+Legacy summary relations return a null `offer_seller`.
 
 ```json
 {
@@ -90,10 +92,23 @@ Catalog rows include `seller_count` from the canonical read model.
 }
 ```
 
+### `GET /api/v1/catalog/featured`
+
+Returns `{ "rows": [...] }` with up to 12 distinct random in-stock products
+with prices. The optional `product_codes` allowlist uses catalog validation.
+Each row contains `product_name_normalized`, `product_name`, `currency_code`,
+`availability_label`, `latest_price`, `previous_price`, `list_price_with_vat`,
+`hero_image_url`, up to one entry in `category_tags`, and `seller_count`.
+
+Redis holds up to 100 candidates for five minutes per normalized allowlist.
+Concurrent misses share a database load. Without Redis the service samples
+the database result directly. Responses use `Cache-Control: no-store` so
+each request gets a fresh selection. An empty pool returns an empty array.
+
 ### `GET /api/v1/catalog/overview`
 
 Returns live unfiltered catalog counts. `total` is every canonical slug and
-`available` counts slugs available from at least one seller.
+`available` counts slugs with a priced in-stock offer.
 
 ```json
 {
@@ -238,7 +253,7 @@ Current codes:
 
 ## Caching and Transport
 
-Successful public read responses include `Cache-Control` with endpoint-specific
+Except for featured products, successful public read responses include `Cache-Control` with endpoint-specific
 freshness and stale-while-revalidate values. Server-side Redis keys use the
 `api-v2` namespace by default. Concurrent misses are coalesced without tying the
 shared load to the first caller's cancellation. JSON responses support gzip

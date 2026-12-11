@@ -7,7 +7,9 @@ import { Seo } from "../../components/Seo";
 import { AppFooter } from "../../components/ui/AppFooter";
 import { Icon } from "../../components/ui/Icon";
 import { useCatalogOverview } from "../../hooks/useCatalogOverview";
-import { useFilteredCatalogIndex } from "../../hooks/useFilteredCatalogIndex";
+import { useAsyncResource } from "../../hooks/useAsyncResource";
+import { fetchFeaturedProducts } from "../../services/api/featuredApi";
+import type { ProductSeries } from "../../types/product";
 import { useSearchHotkey } from "../../hooks/useSearchHotkey";
 import { useSearchOverlayState } from "../../hooks/useSearchOverlayState";
 import { useTranslation } from "../../hooks/useTranslation";
@@ -25,10 +27,7 @@ interface LandingPageProps {
 }
 
 const OVERLAY_LIMIT = 60;
-const FEATURED_PAGE_SIZE = 12;
-const LANDING_RANDOM_PAGE_SIZE = 12;
-
-const createLandingRandomSeed = () => Math.floor(Math.random() * 2_147_483_647);
+const EMPTY_SELECTION: ProductSeries[] = [];
 
 export const LandingPage = ({
   variant,
@@ -54,31 +53,16 @@ export const LandingPage = ({
     inputRef: searchInputRef,
     onActivate: activateHeaderSearch,
   });
-  const landingRandomSeed = useMemo(createLandingRandomSeed, []);
   const catalogOverview = useCatalogOverview();
-  const { series: randomCatalogSeries, loading: landingCatalogLoading,
-    error: landingCatalogError, reload: reloadLandingCatalog } = useFilteredCatalogIndex({
-    availabilityFilter: "available",
-    priceRange: { min: null, max: null },
-    categoryFilters: [],
-    playerRangeFilters: [],
-    playtimeRangeFilters: [],
-    ageRatingFilters: [],
-    priceMovementFilter: null,
-    randomSeed: landingRandomSeed,
-    page: 1,
-    pageSize: LANDING_RANDOM_PAGE_SIZE,
-  });
-  const heroProduct = useMemo(() => {
-    return randomCatalogSeries[0] ?? null;
-  }, [randomCatalogSeries]);
-  const randomFeaturedSeries = useMemo(() => {
-    const entriesWithoutHero = randomCatalogSeries.filter((series) => series.slug !== heroProduct?.slug);
-    return (entriesWithoutHero.length ? entriesWithoutHero : randomCatalogSeries).slice(
-      0,
-      FEATURED_PAGE_SIZE,
-    );
-  }, [heroProduct?.slug, randomCatalogSeries]);
+  const {
+    value: featured, loading: landingCatalogLoading,
+    error: landingCatalogError, reload: reloadLandingCatalog,
+  } = useAsyncResource(fetchFeaturedProducts, EMPTY_SELECTION);
+  const heroProduct = featured.length > 1 ? featured[0] : null;
+  const randomFeaturedSeries = useMemo(
+    () => featured.slice(heroProduct ? 1 : 0, heroProduct ? 5 : 4),
+    [featured, heroProduct],
+  );
   const trackedGameCount =
     catalogOverview && Number.isFinite(catalogOverview.total)
       ? catalogOverview.total.toLocaleString(localeTag)

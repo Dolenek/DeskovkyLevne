@@ -125,6 +125,10 @@ endpoints then continue to work directly against PostgreSQL.
 - `API_CACHE_TTL_DISCOUNTS` (default `60s`)
 - `API_CACHE_TTL_PRICE_RANGE` (default `180s`)
 
+The [featured product pool](../api/http-api.md#get-apiv1catalogfeatured)
+uses a fixed five-minute lifetime independent of `API_CACHE_TTL_CATALOG`.
+Its endpoint uses `API_TIMEOUT_CATALOG`.
+
 ## Source Files
 - Frontend env usage: `src/services/api/config.ts`, `scripts/generate-sitemap.mjs`, `scripts/prerender.mjs`
 - Backend env loading: `apps/api-go/internal/config/config.go`

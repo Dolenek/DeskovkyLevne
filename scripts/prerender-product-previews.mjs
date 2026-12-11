@@ -1,4 +1,4 @@
-import { mapAvailabilityToSchema } from "../shared/availability.mjs";
+import { compareOfferCurrencies, getAvailabilityTone, mapAvailabilityToSchema } from "../shared/availability.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { injectSeoTags } from "./prerender-product-html.mjs";
@@ -166,7 +166,13 @@ const lowestSeller = (sellerRows) =>
       comparablePrice: toFinitePrice(sellerRow.latest_price),
     }))
     .filter((sellerRow) => sellerRow.comparablePrice !== null)
-    .sort((left, right) => left.comparablePrice - right.comparablePrice)[0] ??
+    .sort((left, right) =>
+      Number(getAvailabilityTone(right.availability_label) === "available") -
+      Number(getAvailabilityTone(left.availability_label) === "available") ||
+      compareOfferCurrencies(left.currency_code, right.currency_code) ||
+      left.comparablePrice - right.comparablePrice ||
+      (left.seller < right.seller ? -1 : left.seller > right.seller ? 1 : 0)
+    )[0] ??
   null;
 
 const buildDescription = (label, productRow, sellerRows) => {

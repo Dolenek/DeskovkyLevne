@@ -25,13 +25,23 @@
   backend data before they can appear as factual UI fields.
 
 ## Current Offer Presentation
+- On each slug write, `catalog_current_offer` selects a priced row from
+  `catalog_slug_seller_state`. It prefers confirmed stock, then CZK,
+  then other currencies in code order, then lower price within the same
+  currency and finally ascending seller ID. No exchange rate is assumed. A slug with no priced seller has a null offer.
+- `offer_seller` supplies currency, current, previous, first and list prices,
+  price movement, stock labels, source URL and check time. `primary_seller`
+  supplies presentation and the catalog code used by allowlists.
+- Price filtering, price bounds, discount filtering, ordering, suggestions
+  and featured products use the selected offer. The card discount uses a
+  higher list price or, failing that, a higher previous price.
 - Confirmed in-stock offers are prioritized, with each availability group ordered
-  by current price. Unknown availability and preorders do not count as in stock.
+  by currency and current price. Unknown availability and preorders do not count as in stock.
 - The lowest in-stock offer drives the detail hero when available. Otherwise the
   hero explicitly labels the lowest listed price without asserting stock.
 - Missing current prices are not offers; zero remains a valid current price.
 - Availability classification checks preorders first, explicit unavailability
-  second, and stock signals last. Negative labels such as `Není skladem` and
+  (including `skladem 0 ks`) second, and stock signals last. Negative labels such as `Není skladem` and
   `Not in stock` therefore never imply stock. Czech diacritics, whitespace,
   simple HTML entities, and schema.org availability URLs are normalized.
 - The same classification drives UI offers and runtime/static Product JSON-LD.
@@ -67,8 +77,8 @@
 - Supported catalog filter dimensions are price, availability, sale state, category tags, player count, playtime, and minimum age.
 - Discount filtering includes products where `price_movement = decreased` or `latest_price < list_price_with_vat`.
 - Availability filters:
-  - `available` maps to in-stock signal
-  - `preorder` maps to pre-order signal
+  - `available` requires a confirmed in-stock offer with a current price
+  - `preorder` matches a pre-order signal from any seller for the slug
 
 ## Read-Model Expectations
 - Runtime catalog/search/filter queries read `catalog_slug_state`, one row per

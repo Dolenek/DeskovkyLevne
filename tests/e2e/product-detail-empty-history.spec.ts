@@ -8,6 +8,7 @@ const productWithoutHistory = (price: number | null) => {
       product_name_original: "Game without history",
       seller: "tlamagames",
       latest_price: price,
+      latest_scraped_at: "2026-09-10",
       currency_code: "CZK",
       source_url: "https://shop.test/no-history",
       hero_image_url: "/logo.png",
@@ -33,6 +34,7 @@ for (const price of [0, null]) {
     await expect(page).toHaveTitle("Game without history | Deskovky levně");
     await expect(page.locator('#nabidky a[target="_blank"]')).toHaveCount(price === null ? 0 : 1);
     await expect(page.locator(".recharts-line")).toHaveCount(0);
+    await expect(page.getByRole("table", { name: "Cenové statistiky" })).toContainText("Bez záznamu");
     if (price === 0) {
       await expect(page.locator("#nabidky").getByText("0 Kč", { exact: true })).toBeVisible();
     }

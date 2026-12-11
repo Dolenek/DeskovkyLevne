@@ -49,7 +49,9 @@ reset role;
 - Slug-only aliases are resolved only by `product_name_normalized`; they never
   participate in the seller/product-code lookup branch.
 - Catalog-state writes apply field-level presentation fallback through
-  `catalog_presentation_fallback`.
+  `catalog_presentation_fallback`. The independent `catalog_current_offer`
+  trigger reads the updated seller state for the [selected offer](../domain/product-model.md#current-offer-presentation).
+  Keep `catalog_offer_status` aligned with `shared/availability.mjs`.
 
 ## Materialized View Fallback
 - Legacy fallback views can be refreshed with a non-blocking sequence
@@ -74,7 +76,12 @@ refresh materialized view concurrently public.catalog_slug_summary;
   split, but they do not execute migrations or PostgreSQL authorization checks.
 - Run `infra/rewrite/sql/verify-security-privileges.sql` after deploying the
   security migration and confirm that each expected-zero query is empty.
-- Confirm latest timestamps in `catalog_slug_state.latest_scraped_at`.
+- In an isolated migrated test database, run `tests/sql/catalog-current-offer.sql`
+  with stop-on-error. The fixture rolls back its writes.
+- Compare `catalog_slug_state.latest_scraped_at`, price and currency with the
+  row for `offer_seller`. Use `updated_at` for the catalog write time.
+- Check that repeated featured requests return distinct slugs per response
+  and reuse the Redis pool in API cache logs when Redis is enabled.
 - Spot-check `catalog_daily_price_history.price_date` for a recently checked slug.
 - Spot-check `GET /api/v1/products/{slug}` and verify every seller has its own
   `history` array containing `price_date` and `snapshot_count`.

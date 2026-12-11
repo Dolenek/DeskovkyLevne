@@ -42,7 +42,7 @@ export const formatAvailabilityLabel = (
   if (["instock", "in stock", "skladem", "do kosiku"].includes(normalized)) {
     return AVAILABILITY_COPY[locale].available;
   }
-  if (["outofstock", "out of stock", "nedostupne", "vyprodano"].includes(normalized)) {
+  if (["outofstock", "out of stock", "nedostupne", "vyprodano", "skladem 0 ks"].includes(normalized)) {
     return AVAILABILITY_COPY[locale].unavailable;
   }
   if (["preorder", "pre order", "predobjednavka"].includes(normalized)) {

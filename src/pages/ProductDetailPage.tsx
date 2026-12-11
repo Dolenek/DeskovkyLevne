@@ -6,7 +6,6 @@ import { ProductDetailSkeleton } from "../components/skeleton";
 import { ProductDataSummary } from "../components/product-detail/ProductDataSummary";
 import { ProductGallery } from "../components/product-detail/ProductGallery";
 import { ProductHero } from "../components/product-detail/ProductHero";
-import { ProductPriceStats } from "../components/product-detail/ProductPriceStats";
 import { PriceHistorySection } from "../components/product-detail/PriceHistorySection";
 import { SupplementaryParametersPanel } from "../components/product-detail/SupplementaryParametersPanel";
 import { SellerOfferTable } from "../components/SellerOfferTable";
@@ -171,8 +170,6 @@ export const ProductDetailPage = ({
                 dateLabel={t("date")}
                 t={t}
               />
-
-              <ProductPriceStats product={product} locale={locale} t={t} />
 
               <section className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr_0.8fr]">
                 <article className="rounded-lg border border-line bg-white p-6 shadow-sm">

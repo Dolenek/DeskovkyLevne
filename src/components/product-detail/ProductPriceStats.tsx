@@ -1,76 +1,81 @@
 import type { LocaleKey } from "../../i18n/translations";
 import type { Translator } from "../../types/i18n";
-import type { ProductSeries } from "../../types/product";
-import { formatDateLabel } from "../../utils/date";
 import { formatPrice } from "../../utils/numberFormat";
-import { getPriceStats } from "../../utils/priceStats";
-import { Icon, type IconName } from "../ui/Icon";
+import { visibleSellerStats, type SellerStats } from "../product-chart/sellerStats";
+import type { PriceChartModel } from "../product-chart/types";
 
-interface ProductPriceStatsProps {
-  product: ProductSeries;
+interface StatsLabels {
   locale: LocaleKey;
   t: Translator;
 }
 
-interface StatCard {
-  icon: IconName;
-  label: string;
-  value: string;
-  note: string;
-}
-
-const latestScrapedAt = (product: ProductSeries): string | null => {
-  const timestamps = product.sellers
-    .map((seller) => seller.latestScrapedAt)
-    .filter((value): value is string => Boolean(value))
-    .sort((left, right) => new Date(right).getTime() - new Date(left).getTime());
-  return timestamps[0] ?? product.latestScrapedAt ?? null;
+const comparisonText = (row: SellerStats, { t, locale }: StatsLabels) => {
+  if (!row.count) return t("detailStatsNoRecord");
+  if (row.count === 1 && (row.difference === null || row.difference === 0)) return t("detailStatsSingle");
+  if (row.difference === null) return "—";
+  if (row.difference === 0) return t("detailStatsAtLow");
+  const amount = formatPrice(Math.abs(row.difference), row.currency, locale);
+  return row.difference > 0 ? `+${amount}` : `−${amount}`;
 };
 
-export const ProductPriceStats = ({ product, locale, t }: ProductPriceStatsProps) => {
-  const stats = getPriceStats(product);
-  const lastRecord = latestScrapedAt(product);
-  const priceFallback = t("detailPriceUnavailable");
-  const cards: StatCard[] = [
-    {
-      icon: "tag",
-      label: t("detailStatsLowest"),
-      value: formatPrice(stats.minimum, product.currency ?? undefined, locale) ?? priceFallback,
-      note: t("detailStatsLowestNote"),
-    },
-    {
-      icon: "barChart",
-      label: t("detailStatsHighest"),
-      value: formatPrice(stats.maximum, product.currency ?? undefined, locale) ?? priceFallback,
-      note: t("detailStatsHighestNote"),
-    },
-    {
-      icon: "clock",
-      label: t("detailStatsAverage"),
-      value: formatPrice(stats.average, product.currency ?? undefined, locale) ?? priceFallback,
-      note: t("detailStatsAverageNote"),
-    },
-    {
-      icon: "store",
-      label: t("detailStatsSellerCount"),
-      value: t("detailSellerCount", { count: product.sellers.length }),
-      note: lastRecord ? t("detailStatsLastRecord", { value: formatDateLabel(lastRecord, locale) }) : t("detailStatsNoRecord"),
-    },
-  ];
-
+const StatsRow = ({ row, ...labels }: StatsLabels & { row: SellerStats }) => {
+  const { t, locale } = labels;
+  const price = (value: number | null) => value === null ? "—" : formatPrice(value, row.currency, locale);
+  const atLow = row.count > 1 && row.difference !== null && row.difference <= 0;
   return (
-    <section>
-      <h2 className="mb-5 text-2xl font-extrabold text-navy">{t("detailPriceStatsHeading")}</h2>
-      <div className="grid gap-4 md:grid-cols-4">
-        {cards.map((card) => (
-          <article key={card.label} className="rounded-lg border border-line bg-white p-5 shadow-sm">
-            <Icon name={card.icon} className="h-8 w-8 text-primary" />
-            <p className="mt-3 text-sm font-bold text-muted">{card.label}</p>
-            <p className="mt-1 text-xl font-black text-primary">{card.value}</p>
-            <p className="mt-1 text-xs font-semibold text-muted">{card.note}</p>
-          </article>
-        ))}
+    <tr className="grid grid-cols-3 gap-y-3 rounded-lg border border-line p-4 lg:table-row lg:border-x-0 lg:border-b-0">
+      <th scope="row" className="col-span-2 text-left lg:px-4 lg:py-4">
+        <span className="inline-flex items-center gap-2 break-all">
+          <span aria-hidden className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: row.color }} />
+          {row.label}
+        </span>
+      </th>
+      <td className="text-right font-extrabold text-primary lg:px-4">
+        <span className="sr-only lg:hidden">{t("detailStatsCurrent")} </span>{price(row.latestPrice)}
+      </td>
+      {[
+        { label: t("detailStatsLowest"), value: row.minimum },
+        { label: t("detailStatsAverage"), value: row.average },
+        { label: t("detailStatsHighest"), value: row.maximum },
+      ].map(({ label, value }) => (
+        <td key={label} className="text-center font-semibold lg:px-4 lg:text-right">
+          <span className="block text-xs text-muted lg:hidden">{label}</span>{price(value)}
+        </td>
+      ))}
+      <td className={`col-span-3 text-right text-xs font-bold lg:px-4 ${atLow ? "text-primary" : "text-muted"}`}>
+        <span className="float-left lg:hidden">{t("detailStatsDifference")}</span>
+        {comparisonText(row, labels)}
+      </td>
+    </tr>
+  );
+};
+
+const dateSpan = (model: PriceChartModel) => {
+  const first = model.data[0]?.date;
+  const last = model.data.at(-1)?.date;
+  return first === last ? first : `${first} – ${last}`;
+};
+
+export const ProductPriceStats = ({ model, ...labels }: StatsLabels & { model: PriceChartModel }) => {
+  const { t } = labels;
+  const headings = ["sellerOfferShop", "detailStatsCurrent", "detailStatsLowest",
+    "detailStatsAverage", "detailStatsHighest", "detailStatsDifference"];
+  return (
+    <div className="mt-6 border-t border-line pt-5">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-1">
+        <h3 className="text-lg font-extrabold text-navy">{t("detailPriceStatsHeading")}</h3>
+        <span className="text-sm font-semibold tabular-nums text-muted">{dateSpan(model)}</span>
       </div>
-    </section>
+      <table className="block w-full text-sm tabular-nums text-navy lg:table" aria-label={t("detailPriceStatsHeading")}>
+        <thead className="sr-only bg-slate-50 text-right text-xs text-muted lg:not-sr-only lg:table-header-group">
+          <tr>{headings.map((heading) => (
+            <th key={heading} scope="col" className="px-4 py-3 first:text-left">{t(heading)}</th>
+          ))}</tr>
+        </thead>
+        <tbody className="grid gap-3 sm:grid-cols-2 lg:table-row-group">
+          {visibleSellerStats(model).map((row) => <StatsRow key={row.id} row={row} {...labels} />)}
+        </tbody>
+      </table>
+    </div>
   );
 };

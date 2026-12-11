@@ -36,10 +36,13 @@ Pipeline stages:
 4. Prerender pass (`node scripts/prerender.mjs`)
 
 ## Frontend/API Compatibility
-Deploy the frontend and Go API together for catalog price sorting. The frontend
-sends the `sort` query parameter; the API validates and applies it before
-pagination. This feature does not require a database migration. See the
-[HTTP API contract](../api/http-api.md#catalog).
+Apply the current-offer migration after the role migration and before
+deploying the API. It backfills every slug, so schedule it outside refresh
+jobs. The canonical catalog query requires `offer_seller`. Deploy the API
+before or together with the frontend, which uses the
+[featured endpoint](../api/http-api.md#get-apiv1catalogfeatured).
+Rotate `API_CACHE_NAMESPACE` on cutover or allow existing cached responses
+to expire before comparing catalog and detail prices.
 
 ## Continuous Integration
 GitHub Actions runs the validation workflow for pull requests targeting `main`,
@@ -199,4 +202,6 @@ to `main`.
   `infra/db/migrations/20260301_safe_alias_and_presentation_fallback.sql`
 - Database roles, RLS policies, and RPC lockdown:
   `infra/db/migrations/20260302_security_roles_and_rpc_lockdown.sql`
+- Current offer selection and backfill:
+  `infra/db/migrations/20260303_catalog_current_offer.sql`
 - Non-blocking aggregate refresh: `infra/rewrite/sql/refresh-catalog-aggregates-concurrently.sql`

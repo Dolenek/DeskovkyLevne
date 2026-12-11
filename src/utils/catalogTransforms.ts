@@ -90,7 +90,7 @@ const buildCatalogSellerEntry = (
   categoryTags: string[],
   points: ProductSeries["points"]
 ): ProductSeries["sellers"][number] => ({
-  seller: buildCatalogSellerId(row),
+  seller: row.offer_seller ?? buildCatalogSellerId(row),
   productCode: row.product_code ?? null,
   label,
   currency: row.currency_code ?? null,

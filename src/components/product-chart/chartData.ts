@@ -1,3 +1,5 @@
+import { compareOfferCurrencies } from "../../../shared/availability.mjs";
+import { currentOffers } from "../../utils/productOffers";
 import type { LocaleKey } from "../../i18n/translations";
 import type { ProductSeries } from "../../types/product";
 import { formatDateLabel } from "../../utils/date";
@@ -132,13 +134,10 @@ const buildYDomain = (prices: number[]): [number, number] => {
 
 const buildLegendItems = (
   sellerConfigs: SellerChartConfig[],
-  activeSellerIds: Set<string>
+  activeSellerIds: Set<string>,
+  bestOffer: ProductSeries["sellers"][number] | undefined,
 ): PriceChartLegendItem[] => {
-  const currentPrices = sellerConfigs
-    .map((config) => config.latestPrice)
-    .filter((price): price is number => typeof price === "number" && Number.isFinite(price));
-  const bestPrice = currentPrices.length > 0 ? Math.min(...currentPrices) : null;
-
+  const bestPrice = bestOffer?.latestPrice ?? null;
   return sellerConfigs
     .map((config) => ({
       id: config.id,
@@ -147,14 +146,15 @@ const buildLegendItems = (
       currency: config.currency,
       latestPrice: config.latestPrice,
       differenceFromBest:
-        bestPrice !== null && config.latestPrice !== null ? Math.max(0, config.latestPrice - bestPrice) : null,
+        bestPrice !== null && config.latestPrice !== null && config.currency === bestOffer?.currency
+          ? Math.max(0, config.latestPrice - bestPrice) : null,
       isActive: activeSellerIds.has(config.id),
-      isBest: bestPrice !== null && config.latestPrice === bestPrice,
+      isBest: config.id === bestOffer?.seller,
     }))
     .sort((left, right) => {
       const leftPrice = left.latestPrice ?? Number.POSITIVE_INFINITY;
       const rightPrice = right.latestPrice ?? Number.POSITIVE_INFINITY;
-      return leftPrice - rightPrice || left.label.localeCompare(right.label);
+      return compareOfferCurrencies(left.currency, right.currency) || leftPrice - rightPrice || left.label.localeCompare(right.label);
     });
 };
 
@@ -180,7 +180,7 @@ export const buildPriceChartModel = (
     data,
     activeSellerConfigs,
     allSellerConfigs,
-    legendItems: buildLegendItems(allSellerConfigs, activeSellerIds),
+    legendItems: buildLegendItems(allSellerConfigs, activeSellerIds, currentOffers(series)[0]),
     sellerLabels,
     currencyBySeller,
     yDomain: buildYDomain(collectVisiblePrices(data, activeSellerConfigs)),

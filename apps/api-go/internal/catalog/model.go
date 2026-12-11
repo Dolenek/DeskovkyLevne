@@ -3,6 +3,7 @@ package catalog
 import "encoding/json"
 
 type Row struct {
+	OfferSeller             *string         `json:"offer_seller"`
 	ProductCode             *string         `json:"product_code"`
 	ProductName             *string         `json:"product_name"`
 	ProductNameNormalized   *string         `json:"product_name_normalized"`

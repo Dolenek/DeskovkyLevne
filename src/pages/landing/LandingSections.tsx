@@ -178,7 +178,7 @@ export const FeaturedProducts = ({
     ) : <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
       {loading
         ? Array.from({ length: 4 }, (_, index) => <ProductCardSkeleton key={index} />)
-        : series.slice(0, 4).map((entry) => (
+        : series.map((entry) => (
             <ProductTile key={entry.slug} series={entry} locale={locale} t={t} onNavigate={onNavigate} />
           ))}
     </div>}

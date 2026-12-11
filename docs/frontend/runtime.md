@@ -19,7 +19,7 @@ SEO canonical link with the resolved canonical slug.
 ## SEO Metadata
 - Product detail pages use product-specific browser and social metadata:
   `{product name} | Deskovky levně` title, a comparison-focused description
-  with seller count and the lowest final current price across all sellers when
+  with seller count and the same selected price as the detail hero when
   available, canonical slug URL, product `og:type`, large Twitter card, and
   Product JSON-LD.
 - UI offer ordering, runtime Product JSON-LD, and build-time product previews
@@ -47,6 +47,7 @@ SEO canonical link with the resolved canonical slug.
   slug clears the previous product before canonical URL reconciliation.
 - Core API usage:
   - Catalog/filter: `/api/v1/catalog`
+  - Homepage selection: `/api/v1/catalog/featured`
   - Search suggestions: `/api/v1/search/suggest`
   - Compact product detail and seller-day history: `/api/v1/products/:slug`
   - Filter options metadata: `/api/v1/meta/filter-options`
@@ -127,9 +128,9 @@ SEO canonical link with the resolved canonical slug.
   the API, including product names, category tags, seller names, supplementary
   parameters, and `short_description`, is rendered as source data and is not
   translated in the browser.
-- Landing pages render a search hero with one random available product on each
-  visit and random available product cards from one seed-ordered catalog
-  request. The tracked-games metric reads `/api/v1/catalog/overview` and shows
+- Landing pages use [featured products](../api/http-api.md#get-apiv1catalogfeatured)
+  for a desktop hero and up to four distinct cards. A single result appears
+  as a card. The tracked-games metric reads `/api/v1/catalog/overview` and shows
   the total canonical slug count. The available subset remains API-only and is
   not displayed on the landing page.
 - Filtered catalog sends price range, availability, discounted state, player-count buckets, playtime buckets, age buckets, and canonical category slugs to the API for server-side filtering.
@@ -149,7 +150,12 @@ SEO canonical link with the resolved canonical slug.
   and offer CTA precede the compact gallery. Offers precede the history chart
   and price statistics. The multi-seller history chart has range controls,
   interactive seller visibility, a portal-rendered tooltip, and a zoomed price axis
-  based on visible values. Supplementary parameters and a price-freshness summary
+  based on visible values. The statistics table becomes cards on small screens.
+  It shows the date span, minimum, arithmetic mean and maximum of visible daily
+  points per active seller and compares the current offer to that seller's
+  visible minimum. Empty history stays empty even for a priced offer. A single
+  observation at the current price is labeled as one record.
+  Supplementary parameters and a price-freshness summary
   follow the chart and statistics.
 - Product detail chart points prefer API `price_date` and fall back to
   `scraped_at` for raw snapshot-shaped rows.
@@ -176,10 +182,10 @@ SEO canonical link with the resolved canonical slug.
   and ratings are not simulated. The first eight offers are shown initially,
   with an expandable control for all remaining offers.
 - Confirmed in-stock offers come first, followed by other offers; both groups are
-  ordered by current price. All offers tied for the lowest in-stock price are
+  ordered by currency (CZK first) and price. All offers tied for the lowest in-stock price in the selected currency are
   highlighted. The hero prefers this price; when no stock is confirmed it labels
   the lowest listed price and explicitly states that stock is not confirmed.
-  SEO describes the lowest listed price across sellers. Missing prices are excluded
+  SEO uses the same offer selection. Missing prices are excluded
   from offers but remain available as chart series; an empty table has an explicit
   message and the hero omits its offer CTA.
 - History charts fit the viewport, including on mobile, with adaptive date ticks
@@ -190,7 +196,9 @@ SEO canonical link with the resolved canonical slug.
   panel reports seller coverage and the latest check of any offer, while each
   offer retains its own check date.
 - Whole currency amounts omit zero decimal places. Product cards use locale-aware
-  shop-count plurals, contained images, and unbroken discount badges. Suggestions
+  shop-count plurals, contained images, availability and unbroken discount badges.
+  Multi-shop cards label the starting price and link to offer comparison.
+  Suggestions
   show source category labels instead of unexplained seller product codes.
 - Catalog navigation and language selection remain available on mobile and tablet.
   Landing statistics show the API-backed tracked count and descriptive comparison/

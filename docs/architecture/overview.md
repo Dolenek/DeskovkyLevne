@@ -31,6 +31,8 @@
 5. API optionally serves cached responses from Redis with cancellation-safe
    singleflight cache-miss coalescing, cache diagnostics, and a versioned cache
    namespace.
+   Featured requests share a cached candidate pool. Go samples each response
+   separately. See [Featured products](../api/http-api.md#get-apiv1catalogfeatured).
 6. Product detail responses nest compact history below seller metadata; the
    frontend expands this transport shape into independent seller chart series.
 7. Recent discounts come from seller-level state and never compare prices
@@ -72,6 +74,8 @@ checks and rollback. See [Continuous Deployment](../operations/continuous-deploy
   reviewed canonical slug; raw snapshots are not rewritten.
 - Multi-seller history remains parallel, never merged into one synthetic series.
 - Seller-priority content selection: prefer `tlamagames`/`tlamagase`, then fallback.
+- The catalog stores the [selected offer](../domain/product-model.md#current-offer-presentation)
+  separately from the preferred presentation seller during refresh.
 - A read-model trigger enforces presentation priority independently for names,
   hero images, galleries, descriptions, and supplementary parameters.
 - Canonical slug resolution only attempts seller/code matching when both keys

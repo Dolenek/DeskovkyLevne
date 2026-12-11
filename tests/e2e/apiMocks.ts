@@ -88,6 +88,10 @@ export const productDetailResponseFromRows = (rows: ProductFixtureRow[]) => {
 export const mockSearchPageApi = async (page: Page) => {
   await page.route("**/api/v1/**", async (route) => {
     const url = new URL(route.request().url());
+    if (url.pathname === "/api/v1/catalog/featured") {
+      await fulfillJson(route, { rows: [baseCatalogRow] });
+      return;
+    }
     if (url.pathname === "/api/v1/catalog") {
       await fulfillJson(route, {
         rows: [baseCatalogRow],

@@ -12,6 +12,7 @@ import (
 )
 
 type serviceContract interface {
+	Featured(context.Context, []string) ([]catalog.FeaturedRow, error)
 	Catalog(ctx context.Context, filters catalog.Filters) ([]catalog.Row, int64, error)
 	CatalogOverview(ctx context.Context) (catalog.Overview, error)
 	Search(ctx context.Context, query string, availability string, productCodes []string, limit int) ([]catalog.SuggestionRow, error)

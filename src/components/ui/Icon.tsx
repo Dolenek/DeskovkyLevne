@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import type { SVGProps } from "react";
 
-export type IconName =
+type IconName =
   | "arrowRight"
   | "barChart"
   | "bell"

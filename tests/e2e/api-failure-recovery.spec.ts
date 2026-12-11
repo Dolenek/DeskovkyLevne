@@ -3,7 +3,7 @@ import { baseCatalogRow, mockSearchPageApi, productDetailResponseFromRows } from
 
 const scenarios = [
   { name: "catalog", path: "/deskove-hry", endpoint: "/api/v1/catalog" },
-  { name: "landing", path: "/", endpoint: "/api/v1/catalog" },
+  { name: "landing", path: "/", endpoint: "/api/v1/catalog/featured" },
   { name: "detail", path: "/deskove-hry/alpha-game", endpoint: "/api/v1/products/alpha-game" },
   { name: "suggestions", path: "/deskove-hry", endpoint: "/api/v1/search/suggest" },
 ];

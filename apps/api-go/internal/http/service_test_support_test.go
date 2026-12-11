@@ -11,6 +11,7 @@ import (
 )
 
 type fakeCatalogRepository struct {
+	fetchFeatured   func(context.Context, []string, int) ([]catalog.FeaturedRow, error)
 	fetch           func(context.Context, catalog.Filters) ([]catalog.Row, int64, error)
 	fetchOverview   func(context.Context) (catalog.Overview, error)
 	search          func(context.Context, string, string, []string, int) ([]catalog.SuggestionRow, error)
@@ -99,6 +100,7 @@ type recordingCache struct {
 	getError error
 	setError error
 	getCalls int
+	lastTTL  time.Duration
 	setCalls int
 }
 
@@ -121,10 +123,11 @@ func (cache *recordingCache) Set(
 	_ context.Context,
 	key string,
 	value string,
-	_ time.Duration,
+	ttl time.Duration,
 ) error {
 	cache.mutex.Lock()
 	defer cache.mutex.Unlock()
+	cache.lastTTL = ttl
 	cache.setCalls++
 	if cache.setError != nil {
 		return cache.setError

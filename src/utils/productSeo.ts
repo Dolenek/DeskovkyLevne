@@ -3,7 +3,7 @@ import type { LocaleKey } from "../i18n/translations";
 import type { ProductSeries } from "../types/product";
 import { formatPrice } from "./numberFormat";
 import { collectProductImageUrls, pickPrimaryProductImage } from "./productImages";
-import { getLatestComparablePrice, getLowestSeller } from "./priceStats";
+import { currentOffers } from "./productOffers";
 import { getSellerDisplayName } from "./sellers";
 import { buildAbsoluteUrl, sanitizeExternalHttpsUrl } from "./urls";
 
@@ -39,8 +39,8 @@ export const buildProductSeoDescription = (
     Math.max(series.sellers.length, 1),
     locale
   );
-  const lowestSeller = getLowestSeller(series);
-  const lowestPrice = lowestSeller ? getLatestComparablePrice(lowestSeller) : null;
+  const lowestSeller = currentOffers(series)[0];
+  const lowestPrice = lowestSeller?.latestPrice ?? null;
   const formattedPrice = formatPrice(
     lowestPrice,
     lowestSeller?.currency ?? series.currency ?? undefined,

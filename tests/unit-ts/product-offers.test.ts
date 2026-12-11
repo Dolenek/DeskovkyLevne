@@ -55,3 +55,11 @@ it("does not highlight natural-language out-of-stock labels", () => {
     expect(lowestAvailableSeller(product([seller("shop", 10, label)]))).toBeNull();
   }
 });
+
+it("ranks stock first and compares prices within the preferred currency", () => {
+  const czk = { ...seller("cz", 539, "Skladem"), currency: "CZK" };
+  const eur = { ...seller("eu", 24.78, "In stock"), currency: "EUR" };
+  const empty = { ...seller("empty", 1, "skladem 0 ks"), currency: "CZK" };
+  expect(currentOffers(product([eur, empty, czk]))).toEqual([czk, eur, empty]);
+  expect(lowestAvailableSeller(product([empty, eur]))).toEqual(eur);
+});

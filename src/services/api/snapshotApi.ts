@@ -43,11 +43,11 @@ const currentSellerPoint = (
   seller: ProductSellerResponse
 ): ProductHistoryPointResponse => ({
   price_date: seller.latest_scraped_at?.slice(0, 10) ?? "",
-  price_with_vat: seller.latest_price,
+  price_with_vat: null,
   list_price_with_vat: seller.list_price_with_vat,
   currency_code: seller.currency_code,
   scraped_at: seller.latest_scraped_at ?? "",
-  snapshot_count: 1,
+  snapshot_count: 0,
 });
 
 const flattenProductDetail = (payload: ProductDetailResponse): ProductRow[] => {

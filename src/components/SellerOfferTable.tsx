@@ -14,7 +14,7 @@ interface SellerOfferTableProps {
 export const SellerOfferTable = ({ series, locale, t, compact = false }: SellerOfferTableProps) => {
   const [expanded, setExpanded] = useState(false);
   const offers = currentOffers(series);
-  const bestPrice = lowestAvailableSeller(series)?.latestPrice;
+  const bestOffer = lowestAvailableSeller(series);
   const initialCount = compact ? 4 : 8;
   if (!offers.length)
     return <p className="rounded-lg border border-line bg-white p-5 text-muted">{t("detailNoOffers")}</p>;
@@ -35,7 +35,7 @@ export const SellerOfferTable = ({ series, locale, t, compact = false }: SellerO
             <SellerOfferRow
               key={`${seller.seller}-${seller.productCode}`}
               seller={seller}
-              best={isSellerAvailable(seller) && seller.latestPrice === bestPrice}
+              best={isSellerAvailable(seller) && seller.latestPrice === bestOffer?.latestPrice && seller.currency === bestOffer?.currency}
               currency={series.currency}
               locale={locale}
               t={t}

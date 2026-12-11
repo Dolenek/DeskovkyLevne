@@ -33,6 +33,7 @@ func scanCatalogRow(rows pgxRows, row *Row, total *int64) error {
 		&row.ShortDescription,
 		&row.SupplementaryParameters,
 		&row.Metadata,
+		&row.OfferSeller,
 		&row.PricePoints,
 		&row.CategoryTags,
 		&row.SellerCount,

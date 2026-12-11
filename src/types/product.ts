@@ -61,6 +61,7 @@ export interface ProductCatalogIndexRow {
   is_available?: boolean | null;
   is_preorder?: boolean | null;
   primary_seller?: string | null;
+  offer_seller?: string | null;
   seller_count?: number | null;
 }
 

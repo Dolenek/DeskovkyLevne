@@ -54,6 +54,9 @@ test("mobile detail prioritizes available offers and fits all seller histories",
   await expect(page.getByText("Nejlevnější skladem", { exact: true }).first().locator("..")).toContainText(
     "101",
   );
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /aktuálně 101/);
+  const stats = page.getByRole("table", { name: "Cenové statistiky" });
+  await expect(stats.getByRole("rowheader")).toHaveCount(10);
   const offers = page.locator('#nabidky a[target="_blank"]');
   await expect(offers).toHaveCount(8);
   await expect(offers.first()).toHaveAttribute("href", "https://shop.test/offer-1");
@@ -67,4 +70,6 @@ test("mobile detail prioritizes available offers and fits all seller histories",
   await expect(page.getByRole("button", { name: "Skrýt shop-9", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Skrýt shop-9", exact: true }).click();
   await expect(page.locator(".recharts-line")).toHaveCount(9);
+  await expect(stats.getByRole("rowheader")).toHaveCount(9);
+  await expect(stats.getByText("shop-9")).toHaveCount(0);
 });

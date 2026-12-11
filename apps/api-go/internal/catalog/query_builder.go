@@ -28,7 +28,11 @@ func buildRowsQuery(
 	}
 	limitPlaceholder := fmt.Sprintf("$%d", len(rowArgs)+1)
 	offsetPlaceholder := fmt.Sprintf("$%d", len(rowArgs)+2)
-	query := catalogRowsSelect + relation + whereSQL + `
+	offerSeller := "null::text"
+	if relation == defaultSummaryRelation || relation == "catalog_slug_state" {
+		offerSeller = "offer_seller"
+	}
+	query := fmt.Sprintf(catalogRowsSelect, offerSeller) + relation + whereSQL + `
 order by ` + orderSQL + `
 limit ` + limitPlaceholder + ` offset ` + offsetPlaceholder + `;`
 	return query, append(rowArgs, filters.Limit, filters.Offset)
@@ -54,6 +58,7 @@ select
   short_description,
   coalesce(supplementary_parameters, '[]'::jsonb),
   coalesce(metadata, '{}'::jsonb),
+  %s as offer_seller,
   coalesce(price_points, '[]'::jsonb),
   coalesce(category_tags, '{}'::text[]),
   coalesce(seller_count, 1),
