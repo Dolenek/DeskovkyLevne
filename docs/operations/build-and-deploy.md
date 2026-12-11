@@ -52,7 +52,8 @@ does not receive production secrets. The production server deploys successful
 push revisions through the [continuous deployment agent](continuous-deployment.md).
 
 The required CI jobs run in parallel:
-- `Frontend`: installs locked npm dependencies, runs ESLint and Knip, validates managed
+- `Frontend` runs on Ubuntu 24.04 for compatibility with the locked Playwright
+  Chromium binaries. It installs npm dependencies, runs ESLint and Knip, validates managed
   SQL function privileges, runs Node and Vitest unit tests, builds the production
   frontend, and runs the Playwright E2E suite. Unit tests cover API retry and
   cancellation, product transformations, and static SQL migration contracts.
