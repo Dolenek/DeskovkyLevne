@@ -178,6 +178,14 @@ security headers. Keep `API_TRUSTED_PROXY_CIDRS` limited to the actual reverse
 proxy or tunnel peers; forwarded client-address headers from other peers are
 ignored.
 
+For direct product and catalog requests, nginx tries the requested file,
+then `$uri/index.html`, then the SPA fallback. Directory redirects can expose
+the internal listener port through the tunnel. Keep the site-specific
+`location /` on the host aligned with the canonical configuration. After
+`nginx -t` and a graceful reload, verify that the public catalog and a product
+URL without a trailing slash return HTTP 200 directly, with the product title
+in the detail HTML.
+
 The API and Redis containers run with all capabilities dropped,
 `no-new-privileges`, read-only root filesystems, and explicit writable mounts or
 tmpfs only. Redis is password-protected and explicitly runs as its image's

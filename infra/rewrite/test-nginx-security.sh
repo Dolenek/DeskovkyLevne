@@ -28,6 +28,10 @@ wait_for_nginx() {
 
 printf '<!doctype html><title>TlamaSite security test</title>' \
   > "${STATIC_DIR}/index.html"
+mkdir -p "${STATIC_DIR}/deskove-hry/test-game"
+printf 'product preview' > "${STATIC_DIR}/deskove-hry/test-game/index.html"
+chmod 755 "${STATIC_DIR}/deskove-hry" "${STATIC_DIR}/deskove-hry/test-game"
+chmod 644 "${STATIC_DIR}/deskove-hry/test-game/index.html"
 chmod 755 "${STATIC_DIR}"
 chmod 644 "${STATIC_DIR}/index.html"
 
@@ -37,6 +41,15 @@ docker run --rm --name "${CONTAINER_NAME}" --detach \
   nginx:alpine >/dev/null
 
 wait_for_nginx
+
+product_response="$(docker exec "${CONTAINER_NAME}" \
+  wget --server-response --output-document=- \
+  http://127.0.0.1:8081/deskove-hry/test-game 2>&1)"
+grep --fixed-strings 'product preview' <<<"${product_response}" >/dev/null
+if grep --ignore-case 'location:' <<<"${product_response}" >/dev/null; then
+  echo "Canonical product URLs must serve preview HTML directly"
+  exit 1
+fi
 
 header_output="$(docker exec "${CONTAINER_NAME}" \
   wget --server-response --output-document=/dev/null \
