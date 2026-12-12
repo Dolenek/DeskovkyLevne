@@ -74,12 +74,12 @@ select
     else list_price_with_vat::double precision
   end as reference_price,
   source_url,
-  latest_scraped_at::text
+  coalesce(metadata->>'offerChangedAt', latest_scraped_at::text) as changed_at
 from public.catalog_slug_seller_state
 where latest_price is not null
   and (
     (previous_price is not null and latest_price < previous_price)
     or (list_price_with_vat is not null and latest_price < list_price_with_vat)
   )
-order by latest_scraped_at desc nulls last, product_name_normalized asc, seller asc
+order by coalesce((metadata->>'offerChangedAt')::timestamptz,latest_scraped_at) desc nulls last, product_name_normalized asc, seller asc
 limit $1;`

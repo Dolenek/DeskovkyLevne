@@ -12,6 +12,22 @@
 - `canonical_product_alias_candidates` is a review queue only. Candidate rows do
   not affect public catalog/search/detail responses.
 
+## Language Editions
+- Compact history groups individual shop offers by canonical family, then
+  by game language. Reviewed aliases take precedence. Structured game language
+  outranks an explicit title suffix. Website language is ignored.
+- The Czech edition retains the family slug when present. Siblings use a
+  language suffix. A multilingual key joins sorted language codes with a
+  hyphen. `zxx` identifies language-independent products and `und` unknown
+  language. Missing evidence cannot assign historical checks to a known edition.
+- A shop can reuse a code across multiple slugs. Keep each distinct source
+  slug addressable while comparing adjacent records within the seller/code
+  stream. The latest evidence determines the current edition for each slug.
+- Current offers and daily points rank confirmed available sources first,
+  then CZK, currency code, lower price and stable source code. The comparison
+  is per language and seller. Only checked offers participate in a given day.
+- See [offer history](../operations/offer-history.md) for storage and rollout.
+
 ## Seller Granularity
 - Snapshot and history data must be preserved per seller.
 - Price history visualization must show all available sellers in parallel.

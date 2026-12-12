@@ -87,6 +87,8 @@ export const finalizeProductDraft = (
   }
   return {
     slug: productDraft.slug,
+    language: productDraft.language,
+    variants: productDraft.variants,
     primaryProductCode: primarySeller.productCode ?? null,
     label: primarySeller.label || productDraft.label,
     currency: primarySeller.currency ?? null,

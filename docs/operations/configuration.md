@@ -1,5 +1,9 @@
 # Configuration Reference
 
+The external scraper's `COMPACT_OFFER_HISTORY` flag defaults to false. Enable
+it only after [database activation](offer-history.md). The web client has no
+storage-mode flag.
+
 ## Frontend Environment Variables
 
 ### Runtime API

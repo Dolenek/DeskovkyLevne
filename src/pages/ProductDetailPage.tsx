@@ -5,6 +5,7 @@ import { ProductSearchOverlay } from "../components/ProductSearchOverlay";
 import { ProductDetailSkeleton } from "../components/skeleton";
 import { ProductDataSummary } from "../components/product-detail/ProductDataSummary";
 import { ProductGallery } from "../components/product-detail/ProductGallery";
+import { LanguageSelector } from "../components/product-detail/LanguageSelector";
 import { ProductHero } from "../components/product-detail/ProductHero";
 import { PriceHistorySection } from "../components/product-detail/PriceHistorySection";
 import { SupplementaryParametersPanel } from "../components/product-detail/SupplementaryParametersPanel";
@@ -145,6 +146,7 @@ export const ProductDetailPage = ({
             <>
               <section className="grid min-w-0 items-start gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)]">
                 <div className="order-1 min-w-0 lg:order-2">
+                  <LanguageSelector product={product} locale={locale} />
                   <ProductHero
                     series={product}
                     locale={locale}

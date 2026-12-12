@@ -1,6 +1,11 @@
 # Data Refresh Runbook
 
 ## Why Refresh Is Needed
+The [compact offer history](offer-history.md) deployment replaces the daily
+source with offer receipts. Use the same refresh order in both modes.
+Complete both calls after alias changes so variant links and seller winners
+are rebuilt together.
+
 Catalog/search/metadata API reads from incremental state tables:
 - `catalog_slug_state`
 - `catalog_slug_seller_state`

@@ -1,4 +1,14 @@
-export interface ProductRow {
+interface LanguageVariant {
+  slug: string;
+  language: string;
+}
+
+export interface Edition {
+  language?: string;
+  variants?: LanguageVariant[];
+}
+
+export interface ProductRow extends Edition {
   id: number;
   product_code: string | null;
   product_name_original: string | null;
@@ -107,7 +117,7 @@ export interface SellerSeries {
   latestScrapedAt: string | null;
 }
 
-export interface ProductSeries {
+export interface ProductSeries extends Edition {
   slug: string;
   primaryProductCode: string | null;
   label: string;

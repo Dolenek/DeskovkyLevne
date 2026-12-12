@@ -58,7 +58,11 @@ const flattenProductDetail = (payload: ProductDetailResponse): ProductRow[] => {
       ? seller.history
       : [currentSellerPoint(seller)];
     return points.map((point) =>
-      toProductRow(payload.product_name_normalized, seller, point, rowID++)
+      ({
+        ...toProductRow(payload.product_name_normalized, seller, point, rowID++),
+        language: payload.language,
+        variants: payload.variants,
+      })
     );
   });
 };

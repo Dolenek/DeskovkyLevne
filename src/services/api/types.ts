@@ -1,4 +1,4 @@
-import type { CatalogSearchRow, ProductCatalogIndexRow } from "../../types/product";
+import type { Edition, CatalogSearchRow, ProductCatalogIndexRow } from "../../types/product";
 import type { AvailabilityFilter } from "../../types/filters";
 import type {
   AgeRatingFilter,
@@ -53,7 +53,7 @@ export interface ProductSellerResponse {
   history: ProductHistoryPointResponse[];
 }
 
-export interface ProductDetailResponse {
+export interface ProductDetailResponse extends Edition {
   product_name_normalized: string;
   sellers: ProductSellerResponse[];
 }

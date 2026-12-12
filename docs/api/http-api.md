@@ -150,6 +150,10 @@ in-stock products, then more sellers, then ascending name and canonical slug.
 Resolves canonical and approved alias slugs. An unknown slug returns
 `404 not_found`.
 
+The compact projection can add `language` and `variants` at the response root.
+Each variant has a `slug` and a `language`. Clients can omit the selector
+when these fields are absent. See [edition keys](../domain/product-model.md#language-editions).
+
 `history_points` limits the latest seller-day points **per seller**. It defaults
 to `0` (full history) and is capped at `5000`. Limiting each seller separately
 ensures that one seller cannot displace another from the chart.

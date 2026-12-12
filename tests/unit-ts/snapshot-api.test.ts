@@ -16,6 +16,7 @@ import {
   fetchApi,
 } from "../../src/services/api/client";
 import { fetchProductDetailBySlug } from "../../src/services/api/snapshotApi";
+import { buildProductSeries } from "../../src/utils/productSeries/buildProductSeries";
 
 const fetchApiMock = vi.mocked(fetchApi);
 
@@ -46,6 +47,16 @@ const sellerResponse = (
 describe("product snapshot API", () => {
   beforeEach(() => {
     fetchApiMock.mockReset();
+  });
+
+  test("preserves language switch links through seller grouping", async () => {
+    const variants = [{ slug: "catan", language: "cs" }, { slug: "catan-en", language: "en" }];
+    fetchApiMock.mockResolvedValue({
+      product_name_normalized: "catan-en", language: "en", variants,
+      sellers: [sellerResponse({})],
+    });
+    const rows = await fetchProductDetailBySlug("catan-en");
+    expect(buildProductSeries(rows)[0]).toMatchObject({ language: "en", variants });
   });
 
   test("normalizes and safely encodes the requested slug", async () => {

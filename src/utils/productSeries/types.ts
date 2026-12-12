@@ -1,4 +1,4 @@
-import type { ProductSeries, SupplementaryParameter } from "../../types/product";
+import type { Edition, ProductSeries, SupplementaryParameter } from "../../types/product";
 
 export interface SellerDraft {
   slug: string;
@@ -23,7 +23,7 @@ export interface SellerDraft {
   points: ProductSeries["points"];
 }
 
-export interface ProductDraft {
+export interface ProductDraft extends Edition {
   slug: string;
   label: string;
   sellers: Map<string, SellerDraft>;

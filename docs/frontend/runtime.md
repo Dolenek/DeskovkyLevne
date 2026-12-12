@@ -166,6 +166,9 @@ SEO canonical link with the resolved canonical slug.
   `scraped_at` for raw snapshot-shaped rows.
 - Product detail expands the compact seller-nested API response for the existing
   product-series builder. API 404 responses render the not-found state.
+- When multiple [editions](../domain/product-model.md#language-editions) are
+  available the detail page renders language links to canonical slug routes.
+  Search, sitemap and static previews consume the same projected edition slugs.
 - Product detail keeps seller-level current/previous/first/list prices from the
   API authoritative while using daily history only for chart points. An
   explicit missing current price is never replaced by history; history is used

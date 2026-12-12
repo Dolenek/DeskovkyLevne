@@ -9,6 +9,9 @@
   offers/SEO and the Node product-preview generator, with TypeScript declarations.
 
 ## Read Models
+- The optional [compact writer](../operations/offer-history.md) separates
+  full product copies from source check receipts. Both storage modes expose
+  the same catalog and seller-day relations.
 - `catalog_slug_state`: default runtime catalog/search/filter source, one row per canonical slug.
   A stored generated column supplies the [normalized suggestion title](../domain/product-model.md#search-and-filtering-semantics).
 - `catalog_slug_seller_state`: one row per `slug + seller`, includes per-seller history points and seller-level facts.

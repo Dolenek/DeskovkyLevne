@@ -2,6 +2,7 @@ package snapshots
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 
 	"github.com/jackc/pgx/v5"
@@ -31,7 +32,22 @@ func (repository *Repository) BySlug(
 	if err := repository.attachPriceHistory(ctx, &detail, slug, historyPoints); err != nil {
 		return ProductDetail{}, err
 	}
+	attachVariants(&detail)
 	return detail, nil
+}
+
+func attachVariants(detail *ProductDetail) {
+	for _, seller := range detail.Sellers {
+		var edition struct {
+			Language string            `json:"gameLanguage"`
+			Variants []LanguageVariant `json:"languageVariants"`
+		}
+		if json.Unmarshal(seller.Metadata, &edition) == nil && edition.Language != "" {
+			detail.Language = edition.Language
+			detail.Variants = edition.Variants
+			return
+		}
+	}
 }
 
 func (repository *Repository) RecentDiscounts(

@@ -187,6 +187,8 @@ const ensureProductDraft = (drafts: Map<string, ProductDraft>, row: ProductRow) 
     drafts.set(slug, {
       slug,
       label: toSeriesLabel(row),
+      language: row.language,
+      variants: row.variants,
       sellers: new Map(),
     });
   }

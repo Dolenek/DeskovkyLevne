@@ -1,0 +1,104 @@
+# Offer history storage and rollout
+
+The compact writer is opt-in. The site owns the PostgreSQL routines under
+`infra/db/history/`. The scraper supplies the product, check time and retry UUID.
+Use a direct session, not a transaction pool, for migrations and exports.
+
+## Storage
+
+- `offer_history.boundary` stores the first and latest actual payload per run of
+  identical observations. A singleton has only one copy. Months follow the
+  first observation in Europe/Prague. A moving tail stays in that partition.
+- `head` serializes the current position for each seller and code with a
+  transaction advisory lock. Older observations are rejected. A repeated
+  request UUID returns `retry` without appending another receipt.
+- `observation` stores check time, source, price, currency and availability.
+  `source_offer` keeps the scraped slug and language evidence. Only the derived
+  `route` mapping changes during alias resolution.
+- `day` projects seller-day chart rows. `prior_day` references the original daily
+  table. Unambiguous older checks supplement the evidence from snapshots.
+  Ambiguous aggregates remain archived. Missing full copies stay missing.
+
+## Rehearsal and staging
+
+1. If independent recovery media are requested, use a separate disk. Export the application schema and mutable catalog
+   tables with pg_dump in custom format. Exclude unrelated applications and
+   raw table data when backing up raw rows with the separate exporter. Include
+   the snapshot table definitions, partitions, sequence and privileges.
+2. For optional chunked exports run `python infra/db/history/backup.py <private-directory>` with Python 3.11+
+   and libpq credentials in the environment. The resumable exporter assumes
+   append-only sources and freezes the maximum ID per table. Rerunning against
+   the same directory checks completed chunks and resumes missing chunks.
+   Archive the late delta separately with the writer paused. Independent chunks
+   are not an atomic database snapshot.
+3. To verify an export, install the source roles, unaccent and pg_trgm.
+   Restore the application pre-data, import the validated COPY streams using
+   their recorded columns and explicit IDs, then restore mutable data and
+   post-data. Check sequence position, permissions, source counts, latest
+   timestamps and seller-level projections. Never use a partial archive for
+   cutover. Check free space, WAL volume, I/O wait and backup hashes.
+   The companion `restore.py <private-directory> --verify-first 2` tests the
+   first two chunks with rollback on 127.0.0.1 port 54947. With `--follow`,
+   it validates each arriving chunk in a temporary table and stops after one
+   hour without a checkpoint. This tests the stream and types only. Without
+   either option, use a fresh, empty local target. Each chunk commits separately.
+4. Apply the numbered scripts in order with psql stop-on-error in a single
+   transaction. Run `tests/sql/offer-history.sql` on an isolated empty fixture
+   schema. Its transaction rolls back. The separate `audit.sql` and
+   `legacy-coverage.sql` are read-only and can run before installation.
+5. On the rehearsal copy run `select offer_history.stage_batches()` followed by
+   `select offer_history.copy_batch(8)` until zero. Commit each call. Check
+   pending entries in `batches`, space and write latency between batches.
+   A repeated stage picks up newly appended rows.
+6. Compare counts and bytes with `measure.sql`. First test without language
+   splitting. Then enable `offer_history.control.variants` and compare the
+   variant projection separately. Reconcile every unexplained difference.
+   The source grouping is seller and code, even across month boundaries.
+
+## Activation and recovery
+
+The in-place workflow keeps original data on the same host. It cannot
+protect against disk failure. Run the synthetic fixture in a separate
+PostgreSQL instance using the same DDL. Keep the primary writer active
+during the private backfill. Do not copy production data into the test cluster.
+Pause the old writer and refresh jobs. Re-stage the final delta, verify that
+the maximum source ID is below the next sequence value and check coverage.
+In separate transactions run the following against the private read models.
+The first two calls produce the original family grouping. Compare results,
+then repeat with language routing enabled. New assignments invalidate all
+sibling links. Never expose staging schemas in PostgREST.
+
+```sql
+select offer_history.refresh_days(null,null);
+select offer_stage.refresh_catalog_state_incremental(null);
+update offer_history.control set variants=true;
+select offer_history.refresh_days(current_date,current_date);
+select offer_stage.refresh_catalog_state_incremental(current_timestamp);
+```
+
+Check every original URL, all seller assignments and price differences.
+Make sure the active scraper is paused and no extra source rows have arrived.
+After the read models reconcile, run `select offer_history.activate()` as the
+migration owner in a transaction with a short lock timeout. Confirm the
+original read models have moved to `offer_previous`, the public catalog view
+resolves the new rows, roles retain their read privileges and the daily name
+is a read view. Commit only after verifying these invariants. Launch the
+compatible scraper with `COMPACT_OFFER_HISTORY=true`. No original raw
+rows are retired by this switch.
+
+Run a new site build for sitemap and previews and rotate the Redis namespace.
+Check readiness and both languages of a known game. Compare seller counts,
+observations, retry counts, new periods, unknown languages, refresh latency and
+storage after two complete runs. Do not mix writers.
+
+Before commit use transaction rollback. After commit stop compact ingestion,
+retain all receipts and boundaries, and reconcile new observations before
+switching the original tables from `offer_previous` back into public. Restore
+the catalog refresh functions, view references, permissions and sequence
+position before resuming the old writer. Never point it at the daily view.
+
+Retiring any original data requires separate explicit approval. The legacy
+table owns an identity sequence. The compact writer uses its own receipt sequence initialized
+above the old high-water mark. The original raw table default still depends
+on the legacy sequence and must be detached before retiring the legacy owner. Rebuild and compare the dependent materialized views
+identified by `legacy-coverage.sql`. Matching raw rows alone is insufficient.

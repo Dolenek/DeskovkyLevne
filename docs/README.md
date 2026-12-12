@@ -11,6 +11,7 @@ This folder is the canonical source of truth for repository documentation.
 - `operations/continuous-deployment.md`: automatic production deployment and recovery.
 - `operations/configuration.md`: environment variables and defaults.
 - `operations/data-refresh.md`: read-model refresh operations.
+- [Offer history](operations/offer-history.md) covers compact storage, backup, activation and recovery.
 - `contributing/documentation-standards.md`: documentation contribution rules.
 
 ## Principles

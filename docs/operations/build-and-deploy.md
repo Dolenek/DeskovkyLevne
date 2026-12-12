@@ -201,6 +201,9 @@ burst. The CI infrastructure job runs this check for pull requests and pushes
 to `main`.
 
 ## SQL Operations Used in Deployment/Cutover
+- The [compact history runbook](offer-history.md) owns the separate SQL
+  installation, backup and writer cutover. Automatic site releases do not
+  run it. Rebuild static pages after activating different language routes.
 - Index cleanup migration: `infra/db/migrations/20260221_phase1_index_cleanup.sql`
 - Partitioned snapshots prepare: `infra/db/migrations/20260222_partitioned_snapshots_prepare.sql`
 - Incremental state tables/function: `infra/db/migrations/20260223_incremental_catalog_state.sql`

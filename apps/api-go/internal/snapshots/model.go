@@ -7,9 +7,16 @@ import (
 
 var ErrProductNotFound = errors.New("product not found")
 
+type LanguageVariant struct {
+	Slug     string `json:"slug"`
+	Language string `json:"language"`
+}
+
 type ProductDetail struct {
-	ProductNameNormalized string   `json:"product_name_normalized"`
-	Sellers               []Seller `json:"sellers"`
+	Language              string            `json:"language,omitempty"`
+	Variants              []LanguageVariant `json:"variants,omitempty"`
+	ProductNameNormalized string            `json:"product_name_normalized"`
+	Sellers               []Seller          `json:"sellers"`
 }
 
 type Seller struct {
