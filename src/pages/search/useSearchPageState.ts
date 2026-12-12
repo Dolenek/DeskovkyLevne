@@ -4,7 +4,6 @@ import { useCatalogSearch } from "../../hooks/useCatalogSearch";
 import { useFilteredCatalogIndex } from "../../hooks/useFilteredCatalogIndex";
 import type { Translator } from "../../types/i18n";
 import { uniqueSeriesBySlug } from "../../utils/series";
-import { sortSearchResultsByAvailability } from "../../utils/searchResults";
 import { FILTERED_PAGE_SIZE } from "./FilteredProductsSection";
 import { useCatalogSelection } from "./useCatalogSelection";
 
@@ -41,10 +40,7 @@ export const useSearchPageState = (
     availabilityFilter: "all",
     limit: overlaySearchLimit,
   });
-  const visibleSeries = sortSearchResultsByAvailability(uniqueSeriesBySlug(suggestions.results)).slice(
-    0,
-    maxSearchSeries,
-  );
+  const visibleSeries = uniqueSeriesBySlug(suggestions.results).slice(0, maxSearchSeries);
   const handleSearchChange = (value: string) => {
     setSearchValue(value);
     setSearchActive(Boolean(value.trim()));

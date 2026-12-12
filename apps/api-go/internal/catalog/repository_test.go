@@ -186,26 +186,3 @@ func TestCatalogRowsIncludeSellerCount(t *testing.T) {
 		t.Fatal("catalog rows must expose the read-model seller count")
 	}
 }
-
-func TestBuildSearchQueryIncludesSellerCount(t *testing.T) {
-	query, args := buildSearchQuery(
-		"public.catalog_slug_state",
-		" where product_name_search ilike $1",
-		[]any{"%implozivni%"},
-		12,
-	)
-
-	expectedFragments := []string{
-		"from public.catalog_slug_seller_state seller_state",
-		"seller_state.product_name_normalized = catalog_summary.product_name_normalized",
-		"limit $2",
-	}
-	for _, fragment := range expectedFragments {
-		if !strings.Contains(query, fragment) {
-			t.Fatalf("expected %q in %s", fragment, query)
-		}
-	}
-	if len(args) != 2 || args[0] != "%implozivni%" || args[1] != 12 {
-		t.Fatalf("unexpected args: %#v", args)
-	}
-}

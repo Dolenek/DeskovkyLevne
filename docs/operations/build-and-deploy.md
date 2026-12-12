@@ -38,7 +38,10 @@ Pipeline stages:
 ## Frontend/API Compatibility
 Apply the current-offer migration after the role migration and before
 deploying the API. It backfills every slug, so schedule it outside refresh
-jobs. The canonical catalog query requires `offer_seller`. Deploy the API
+jobs. The canonical catalog query requires `offer_seller`. Apply both catalog
+source and suggestion-title migrations below before the API. Adding the stored
+column rewrites and locks the slug table. Use a maintenance window, then
+[rebuild catalog state](data-refresh.md#catalog-source-cutover). Deploy the API
 before or together with the frontend, which uses the
 [featured endpoint](../api/http-api.md#get-apiv1catalogfeatured).
 Rotate `API_CACHE_NAMESPACE` on cutover or allow existing cached responses
@@ -213,4 +216,6 @@ to `main`.
   `infra/db/migrations/20260302_security_roles_and_rpc_lockdown.sql`
 - Current offer selection and backfill:
   `infra/db/migrations/20260303_catalog_current_offer.sql`
+- Complete catalog sources: `infra/db/migrations/20260304_catalog_refresh_sources.sql`
+- Stored suggestion title: `infra/db/migrations/20260305_catalog_suggestion_title.sql`
 - Non-blocking aggregate refresh: `infra/rewrite/sql/refresh-catalog-aggregates-concurrently.sql`

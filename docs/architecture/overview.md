@@ -10,6 +10,7 @@
 
 ## Read Models
 - `catalog_slug_state`: default runtime catalog/search/filter source, one row per canonical slug.
+  A stored generated column supplies the [normalized suggestion title](../domain/product-model.md#search-and-filtering-semantics).
 - `catalog_slug_seller_state`: one row per `slug + seller`, includes per-seller history points and seller-level facts.
 - `catalog_daily_price_history`: seller-day price checks used by product detail
   history charts.
@@ -34,7 +35,7 @@
    Featured requests share a cached candidate pool. Go samples each response
    separately. See [Featured products](../api/http-api.md#get-apiv1catalogfeatured).
 6. Product detail responses nest compact history below seller metadata; the
-   frontend expands this transport shape into independent seller chart series.
+  frontend expands this transport shape into independent seller and currency series.
 7. Recent discounts come from seller-level state and never compare prices
    between sellers.
 8. Frontend requests cancel obsolete loads and expose recoverable errors without

@@ -14,6 +14,7 @@ export interface ProductRow {
   short_description: string | null;
   scraped_at: string;
   price_date?: string | null;
+  history_currency_code?: string | null;
   snapshot_count?: number | null;
   supplementary_parameters?: Record<string, unknown> | unknown[] | string | null;
   metadata?: Record<string, unknown> | null;
@@ -83,6 +84,7 @@ export type CatalogSearchRow = Pick<
 interface ProductPoint {
   rawDate: string;
   price: number;
+  currency?: string | null;
 }
 
 export interface SellerSeries {

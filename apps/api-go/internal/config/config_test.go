@@ -39,7 +39,7 @@ func TestNormalizeConfigClampsOperationalBounds(t *testing.T) {
 	if config.DBMaxConns != 1 || config.DBMinConns != 1 {
 		t.Fatalf("unexpected database bounds: %#v", config)
 	}
-	if config.CacheNamespace != "api-v2" ||
+	if config.CacheNamespace != "api-v3" ||
 		config.CatalogSummaryRelation != "public.catalog_slug_state" {
 		t.Fatalf("unexpected normalized defaults: %#v", config)
 	}

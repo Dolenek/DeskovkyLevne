@@ -47,7 +47,7 @@ export const en = {
   priceFilterHint: "Adjust the range and the list below updates instantly.",
   priceFilterAny: "any",
   priceChipAny: "Any",
-  filtersPrice: "Price",
+  filtersPrice: "Price (CZK only)",
   filtersPlayerCount: "Players",
   filtersPlaytime: "Play time",
   filtersAgeRating: "Recommended age",

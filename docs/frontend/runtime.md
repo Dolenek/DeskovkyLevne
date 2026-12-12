@@ -91,8 +91,7 @@ SEO canonical link with the resolved canonical slug.
 - Selecting a search suggestion from a product detail immediately invalidates
   data loaded for the previous slug, so stale product data cannot restore the
   previous product route while the new request is loading.
-- Search overlay keeps a larger deduplicated suggestion candidate pool, ranks
-  available products before unavailable or unknown-availability products, and
+- Search overlay deduplicates slugs in [API ranking order](../api/http-api.md#get-apiv1searchsuggest) and
   dynamically renders the number of rows that fit in the viewport minus one.
 - Frontend search strips diacritics, treats punctuation and special characters
   as spaces, lowercases the query, and sends a compact token string to the API.
@@ -105,7 +104,9 @@ SEO canonical link with the resolved canonical slug.
   query and sort. Pagination uses a moving five-page window and scrolls to the
   new results; there is no separate load-more control.
 - Catalog sorting uses API `sort=name|price_asc|price_desc` across the whole result
-  set before pagination. Missing prices sort last in both price directions.
+  set before pagination. Price order groups offers by currency, CZK first.
+  Missing prices sort last in both price directions. The numeric price filter
+  only includes CZK offers. No slider is shown without a usable range.
 - Header and landing hero search forms submit with Enter or their
   search button. Typing only updates suggestions; the grid uses the submitted
   query. Submission does not wait for the suggestion debounce.
@@ -155,6 +156,10 @@ SEO canonical link with the resolved canonical slug.
   points per active seller and compares the current offer to that seller's
   visible minimum. Empty history stays empty even for a priced offer. A single
   observation at the current price is labeled as one record.
+  History preserves each daily point's currency. A shop changing currency has
+  separate lines and statistics under one visibility toggle. Comparisons only
+  use amounts in the same currency. Two currencies use left and right axes.
+  Three or more use synchronized panels with a common timeline.
   Supplementary parameters and a price-freshness summary
   follow the chart and statistics.
 - Product detail chart points prefer API `price_date` and fall back to

@@ -89,7 +89,6 @@ export const PriceHistorySection = ({ series, locale, priceLabel, dateLabel, t }
       <HistoryRange selectedRange={selectedRange} setSelectedRange={setSelectedRange} t={t} />
       {!chartModel.data.length && <p className="py-4 text-muted">{t("detailTimelineEmpty")}</p>}
       <ProductChart
-        series={series}
         locale={locale}
         priceLabel={priceLabel}
         dateLabel={dateLabel}

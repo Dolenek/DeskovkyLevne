@@ -47,7 +47,7 @@ export const cs = {
   priceFilterHint: "Upravte rozsah a seznam níže se aktualizuje.",
   priceFilterAny: "libovolná",
   priceChipAny: "Libovolně",
-  filtersPrice: "Cena",
+  filtersPrice: "Cena (pouze v Kč)",
   filtersPlayerCount: "Počet hráčů",
   filtersPlaytime: "Herní doba",
   filtersAgeRating: "Doporučený věk",

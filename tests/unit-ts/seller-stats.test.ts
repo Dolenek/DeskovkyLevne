@@ -37,3 +37,23 @@ test("chart and summaries use the same visible seller-day prices", () => {
   const full = buildPriceChartModel(series, "en", "MAX", new Set(["shop"]));
   expect(visibleSellerStats(full)).toMatchObject([{ minimum: 10, difference: 140, count: 3 }]);
 });
+
+test("each shop has one toggle, separate currency histories and comparable statistics", () => {
+  const shop = { ...product.sellers[0], points: [
+    { rawDate: "2026-01-03", price: 24.78, currency: "EUR" },
+    { rawDate: "2026-06-05", price: 100, currency: "CZK" },
+    { rawDate: "2026-06-06", price: 150, currency: "CZK" },
+  ] };
+  const series = { ...product, sellers: [shop] };
+  const model = buildPriceChartModel(series, "cs", "MAX", new Set(["shop"]));
+  expect(model.legendItems).toHaveLength(1);
+  expect(model.axes.map((axis) => axis.currency)).toEqual(["CZK", "EUR"]);
+  expect(model.axes[1].domain[1]).toBeLessThan(model.axes[0].domain[0]);
+  expect(visibleSellerStats(model)).toMatchObject([
+    { currency: "CZK", minimum: 100, average: 125, difference: 50 },
+    { currency: "EUR", minimum: 24.78, latestPrice: null, difference: null },
+  ]);
+  const recent = buildPriceChartModel(series, "cs", "1M", new Set(["shop"]));
+  expect(recent.axes).toHaveLength(1);
+  expect(visibleSellerStats(recent)).toHaveLength(1);
+});

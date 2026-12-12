@@ -78,9 +78,9 @@ describe("product snapshot API", () => {
             },
             {
               price_date: "2026-07-17",
-              price_with_vat: 599,
+              price_with_vat: 24.78,
               list_price_with_vat: 899,
-              currency_code: "CZK",
+              currency_code: "EUR",
               scraped_at: "2026-07-17T12:00:00Z",
               snapshot_count: 3,
             },
@@ -107,6 +107,9 @@ describe("product snapshot API", () => {
     const rows = await fetchProductDetailBySlug("alias-alpha");
 
     expect(rows).toHaveLength(3);
+    expect(rows.find((row) => row.price_with_vat === 24.78)).toMatchObject({
+      currency_code: "CZK", history_currency_code: "EUR",
+    });
     expect(new Set(rows.map((row) => row.seller))).toEqual(
       new Set(["tlamagames", "planetaher"])
     );

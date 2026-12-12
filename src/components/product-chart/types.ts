@@ -1,13 +1,14 @@
 import type { LocaleKey } from "../../i18n/translations";
-import type { ProductSeries } from "../../types/product";
 
 export type PriceChartRange = "1M" | "3M" | "6M" | "1R" | "MAX";
 
 export interface SellerChartConfig {
   id: string;
+  sellerId: string;
+  currentCurrency: boolean;
   label: string;
   color: string;
-  currency: string | null;
+  currency: string;
   latestPrice: number | null;
   priceMap: Map<string, number>;
 }
@@ -29,18 +30,22 @@ export interface PriceChartLegendItem {
   isBest: boolean;
 }
 
+export interface CurrencyAxis {
+  currency: string;
+  domain: [number, number];
+  lines: SellerChartConfig[];
+}
+
 export interface PriceChartModel {
   data: PriceChartDatum[];
   activeSellerConfigs: SellerChartConfig[];
-  allSellerConfigs: SellerChartConfig[];
   legendItems: PriceChartLegendItem[];
   sellerLabels: Record<string, string>;
   currencyBySeller: Record<string, string | null>;
-  yDomain: [number, number];
+  axes: CurrencyAxis[];
 }
 
 export interface ProductChartProps {
-  series: ProductSeries;
   locale: LocaleKey;
   priceLabel: string;
   dateLabel: string;

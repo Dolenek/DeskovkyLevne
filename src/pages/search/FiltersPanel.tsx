@@ -96,7 +96,7 @@ export interface FiltersPanelProps {
   onSaleToggle: () => void;
   priceFilter: { min: string; max: string };
   priceRangeValues: { min: number | null; max: number | null };
-  priceBounds: { min: number; max: number };
+  priceBounds: { min: number; max: number } | null;
   onPriceFilterChange: (key: "min" | "max", value: string) => void;
   onPriceFilterBlur: () => void;
   onSliderChange: (key: "min" | "max", value: number) => void;
@@ -146,10 +146,14 @@ export const FiltersPanel = ({
 
     <div className="mt-6 space-y-3">
       <p className="text-sm font-extrabold text-navy">{t("filtersPrice")}</p>
-      <p className="text-sm font-semibold text-muted">
-        {priceRangeValues.min ?? priceBounds.min} Kč - {priceRangeValues.max ?? priceBounds.max} Kč
-      </p>
-      <PriceRangeSlider bounds={priceBounds} values={priceRangeValues} onSliderChange={onSliderChange} />
+      {priceBounds && (
+        <p className="text-sm font-semibold text-muted">
+          {priceRangeValues.min ?? priceBounds.min} Kč - {priceRangeValues.max ?? priceBounds.max} Kč
+        </p>
+      )}
+      {priceBounds && priceBounds.max > priceBounds.min && (
+        <PriceRangeSlider bounds={priceBounds} values={priceRangeValues} onSliderChange={onSliderChange} />
+      )}
       <div className="grid grid-cols-2 gap-2">
         <input type="number" min={0} value={priceFilter.min} onChange={(event) => onPriceFilterChange("min", event.target.value)} onBlur={onPriceFilterBlur} placeholder={t("fromPrice")} className="rounded-lg border border-line px-3 py-2 text-sm font-bold text-navy outline-hidden focus:border-primary" />
         <input type="number" min={0} value={priceFilter.max} onChange={(event) => onPriceFilterChange("max", event.target.value)} onBlur={onPriceFilterBlur} placeholder={t("toPrice")} className="rounded-lg border border-line px-3 py-2 text-sm font-bold text-navy outline-hidden focus:border-primary" />

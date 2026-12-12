@@ -64,7 +64,7 @@ Query parameters:
 - `limit`: default `20`, capped by `API_MAX_PAGE_SIZE`
 - `offset`: default `0`, maximum `1000000`
 - `availability`, `categories`, `players`, `playtime`, `age`, `price_movement`
-- `min_price`, `max_price`
+- `min_price`, `max_price` in CZK. Either bound restricts results to selected CZK offers.
 - `q`: token search against canonical search text and product code
 - `product_codes`: optional comma-separated allowlist, capped at 200 values
   and 120 characters per value; filtering happens before totals and pagination
@@ -73,8 +73,10 @@ Query parameters:
   precedence over `sort`
 
 Name ordering is stable by product name and canonical slug. Price ordering applies
-to the complete filtered result set, places null prices last in both directions,
-and uses name and canonical slug as tie-breaks. Cache keys include the sort value. The exact total
+to the complete filtered result set. Both directions put CZK first, then other
+currency codes alphabetically, then unknown currencies. Amounts sort within each
+currency. Missing prices come last overall. Name and canonical slug break ties.
+Cache keys include the sort value. The exact total
 is calculated with the page query; an out-of-range non-zero offset uses a
 fallback count query.
 Catalog `q` uses the same 120-character limit as search suggestions.
@@ -133,6 +135,9 @@ Optional parameters:
 
 Each row includes canonical slug, product name/code, current price, currency,
 availability, images, `seller_count`, and category tags.
+Before limiting results, SQL ranks exact normalized display names first, then
+prefixes, then all other matches including aliases. Within each group it prefers
+in-stock products, then more sellers, then ascending name and canonical slug.
 
 ```json
 { "rows": [] }
@@ -229,7 +234,8 @@ is the sole category-option source; raw category-tag counts are not exposed.
 
 ### `GET /api/v1/meta/price-range`
 
-Returns `min_price` and `max_price` for the active supported filters. Explicit
+Returns `min_price` and `max_price` for selected CZK offers matching the supported
+filters. Both are null when no such price exists. Explicit
 price parameters are ignored because the endpoint calculates those bounds.
 
 ## Errors
@@ -255,7 +261,7 @@ Current codes:
 
 Except for featured products, successful public read responses include `Cache-Control` with endpoint-specific
 freshness and stale-while-revalidate values. Server-side Redis keys use the
-`api-v2` namespace by default. Concurrent misses are coalesced without tying the
+`api-v3` namespace by default. Concurrent misses are coalesced without tying the
 shared load to the first caller's cancellation. JSON responses support gzip
 compression when requested by the client.
 

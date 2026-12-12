@@ -95,10 +95,10 @@ describe("product series regressions", () => {
     expect(series?.heroImage).toBe("https://img.test/fallback.jpg");
     expect(series?.shortDescription).toBe("Fallback description");
     expect(series?.sellers[0]?.points).toEqual([
-      { rawDate: "2026-07-17", price: 599 },
+      { rawDate: "2026-07-17", price: 599, currency: "CZK" },
     ]);
     expect(series?.sellers[1]?.points).toEqual([
-      { rawDate: "2026-07-17", price: 579 },
+      { rawDate: "2026-07-17", price: 579, currency: "CZK" },
     ]);
   });
 

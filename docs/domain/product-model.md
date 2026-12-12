@@ -35,6 +35,10 @@
 - Price filtering, price bounds, discount filtering, ordering, suggestions
   and featured products use the selected offer. The card discount uses a
   higher list price or, failing that, a higher previous price.
+- Numeric catalog bounds and range filters apply only to selected CZK offers.
+  Without a numeric filter all currencies remain eligible. Price sorting groups
+  priced offers by currency (CZK first, then code) before comparing amounts.
+  See [catalog parameters](../api/http-api.md#get-apiv1catalog).
 - Confirmed in-stock offers are prioritized, with each availability group ordered
   by currency and current price. Unknown availability and preorders do not count as in stock.
 - The lowest in-stock offer drives the detail hero when available. Otherwise the
@@ -71,6 +75,8 @@
   canonical product.
 - Search treats punctuation and other special characters as token separators.
   All tokens in a multi-word query must match in any order.
+- The stored `suggestion_title` normalizes the presentation name separately
+  from the broader alias and code search text for [suggestion ranking](../api/http-api.md#get-apiv1searchsuggest).
 - Suggestion responses may use a reduced field projection, but slug/name/code/price/image/category-tag semantics stay unchanged.
 - Category filtering uses normalized tag arrays from supplementary parameters: `category_tags`, `genre_tags`, `game_type_tags`, and `mechanic_tags`.
 - Filter metadata and price bounds are served through API metadata endpoints, not from full client-side catalog scans.

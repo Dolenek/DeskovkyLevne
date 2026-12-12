@@ -61,9 +61,9 @@ const buildExtraRow = (index: number) => ({
 });
 
 const searchRows = [
-  alphaRow,
-  gammaRow,
   betaRow,
+  gammaRow,
+  alphaRow,
   ...Array.from({ length: 10 }, (_, index) => buildExtraRow(index + 3)),
 ];
 
@@ -127,6 +127,16 @@ const mockKeyboardSearchApi = async (
     await fulfillJson(route, { rows: [] });
   });
 };
+
+test("the API's exact match stays ahead of in-stock suggestions", async ({ page }) => {
+  await mockKeyboardSearchApi(page);
+  await page.route("**/api/v1/search/suggest**", (route) =>
+    fulfillJson(route, { rows: [alphaRow, { ...betaRow, product_name: "Alpha Game XL" }] }));
+  await page.goto("/deskove-hry");
+  await page.getByRole("banner").getByRole("textbox").fill("Alpha Game");
+  await expect(page.locator('[data-active-result="true"]')).toContainText("Alpha Game");
+  await expect(page.locator('[data-active-result="true"]')).not.toContainText("XL");
+});
 
 test("slash focuses search and Enter opens all results after arrow navigation", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });

@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 import { createPortal } from "react-dom";
+import { compareOfferCurrencies } from "../../../shared/availability.mjs";
 import type { LocaleKey } from "../../i18n/translations";
 import { formatPrice } from "../../utils/numberFormat";
 import { chartCopy } from "./chartCopy";
@@ -50,7 +51,8 @@ const buildRows = (
         currency: currencyBySeller[sellerId] ?? null,
       };
     })
-    .sort((left, right) => left.value - right.value || left.label.localeCompare(right.label));
+    .sort((left, right) => compareOfferCurrencies(left.currency, right.currency)
+      || left.value - right.value || left.label.localeCompare(right.label));
 
 export const PriceChartTooltip = ({
   active,
@@ -74,7 +76,10 @@ export const PriceChartTooltip = ({
     return null;
   }
 
-  const bestPrice = rows[0]?.value ?? null;
+  const minima = new Map<string | null, number>();
+  for (const row of rows) {
+    if (!minima.has(row.currency)) minima.set(row.currency, row.value);
+  }
   const left = Math.max(12, Math.min(chartBounds.left + coordinate.x + 16, window.innerWidth - 340));
   const top = Math.max(12, chartBounds.top + coordinate.y - 128);
 
@@ -89,7 +94,7 @@ export const PriceChartTooltip = ({
       <p className="mt-2 text-xs font-extrabold uppercase text-muted">{priceLabel}</p>
       <ul className="mt-2 space-y-1.5">
         {rows.map((row) => {
-          const difference = bestPrice !== null ? row.value - bestPrice : 0;
+          const difference = row.value - (minima.get(row.currency) ?? row.value);
 
           return (
             <li key={row.sellerId} className="flex items-center justify-between gap-6">

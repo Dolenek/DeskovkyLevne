@@ -99,6 +99,7 @@ const appendPoint = (draft: SellerDraft, row: ProductRow) => {
   draft.points.push({
     rawDate: pointDate,
     price: numericPrice,
+    currency: row.history_currency_code ?? row.currency_code,
   });
 };
 

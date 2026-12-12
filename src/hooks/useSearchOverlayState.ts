@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { useCatalogSearch } from "./useCatalogSearch";
 import { useDebouncedValue } from "./useDebouncedValue";
 import { uniqueSeriesBySlug } from "../utils/series";
-import { sortSearchResultsByAvailability } from "../utils/searchResults";
 import type { ProductSearchResult } from "../types/product";
 
 interface UseSearchOverlayStateResult {
@@ -29,7 +28,7 @@ export const useSearchOverlayState = (
     limit: candidateLimit,
   });
   const overlayResults = useMemo(
-    () => sortSearchResultsByAvailability(uniqueSeriesBySlug(results)).slice(0, candidateLimit),
+    () => uniqueSeriesBySlug(results).slice(0, candidateLimit),
     [candidateLimit, results]
   );
   const overlayVisible = searchActive && debouncedQuery.length >= 2;

@@ -9,10 +9,8 @@ import type {
 } from "../types/filters";
 import { fetchCatalogPriceRange } from "../services/api/catalogApi";
 
-const FALLBACK_BOUNDS = { min: 0, max: 1000 };
-
 interface UseCatalogPriceBoundsResult {
-  bounds: { min: number; max: number };
+  bounds: { min: number; max: number } | null;
   loading: boolean;
   error: string | null;
   reload: () => void;
@@ -84,12 +82,9 @@ export const useCatalogPriceBounds = (
 
   const bounds = useMemo(() => {
     if (rawBounds.min === null || rawBounds.max === null) {
-      return FALLBACK_BOUNDS;
+      return null;
     }
     const min = Math.floor(rawBounds.min);
-    if (rawBounds.min === rawBounds.max) {
-      return { min, max: Math.ceil(rawBounds.max + 100) };
-    }
     return { min, max: Math.ceil(rawBounds.max) };
   }, [rawBounds.max, rawBounds.min]);
 
@@ -97,5 +92,5 @@ export const useCatalogPriceBounds = (
     setReloadToken((token) => token + 1);
   }, []);
 
-  return { bounds, loading, error, reload };
+  return { bounds: error || loading ? null : bounds, loading, error, reload };
 };

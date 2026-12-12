@@ -77,6 +77,7 @@ func (r *Repository) Search(
 		r.summaryRelation,
 		whereSQL,
 		args,
+		safeQuery,
 		filters.Limit,
 	)
 	rows, err := r.db.Query(ctx, querySQL, queryArgs...)
@@ -102,8 +103,8 @@ func (r *Repository) FetchPriceRange(
 	})
 	query := `
 select
-  min(latest_price)::double precision,
-  max(latest_price)::double precision
+  min(latest_price) filter (where currency_code = 'CZK')::double precision,
+  max(latest_price) filter (where currency_code = 'CZK')::double precision
 from ` + r.summaryRelation + whereSQL + `;`
 
 	var bounds PriceRange

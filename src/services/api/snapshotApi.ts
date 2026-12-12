@@ -21,6 +21,7 @@ const toProductRow = (
   price_with_vat: point.price_with_vat,
   list_price_with_vat: seller.list_price_with_vat,
   currency_code: seller.currency_code,
+  history_currency_code: point.currency_code,
   source_url: seller.source_url,
   availability_label: seller.availability_label,
   stock_status_label: seller.stock_status_label,

@@ -25,6 +25,24 @@ select public.refresh_catalog_state_incremental(now() - interval '48 hours');
 reset role;
 ```
 - Runtime uses `API_CATALOG_SUMMARY_RELATION=public.catalog_slug_state`.
+- The window identifies changed canonical products. Seller state uses their
+  entire history across canonical slugs, alias slugs, and approved seller/code
+  matches. Only full refreshes remove obsolete source slugs globally.
+
+## Catalog Source Cutover
+Apply the [catalog migrations](build-and-deploy.md#sql-operations-used-in-deploymentcutover)
+outside ingestion jobs. The source migration checks the existing refresh
+definition and stops on an incompatible body. Do not bypass this guard.
+After migration, run this once to restore any previously omitted sellers.
+
+```sql
+set role tlamasite_maintenance;
+select public.refresh_catalog_state_incremental(null);
+reset role;
+```
+
+Verify seller counts and selected offers, then rotate the API cache namespace.
+The deployment agent does not run this SQL.
 
 ## Alias Review Workflow
 - Refresh pending alias suggestions:
@@ -78,6 +96,12 @@ refresh materialized view concurrently public.catalog_slug_summary;
   security migration and confirm that each expected-zero query is empty.
 - In an isolated migrated test database, run `tests/sql/catalog-current-offer.sql`
   with stop-on-error. The fixture rolls back its writes.
+- Run `tests/sql/catalog-refresh-sources.sql` with stop-on-error against an
+  isolated database with a writable snapshot fixture table. It compares a full
+  and incremental refresh in one rolled-back transaction. Set
+  `TEST_CATALOG_DATABASE_URL` to an isolated migrated database and run
+  `go test ./internal/catalog -count=1` from `apps/api-go` to exercise ranking,
+  currency filters, bounds and pagination against a temporary catalog.
 - Compare `catalog_slug_state.latest_scraped_at`, price and currency with the
   row for `offer_seller`. Use `updated_at` for the catalog write time.
 - Check that repeated featured requests return distinct slugs per response

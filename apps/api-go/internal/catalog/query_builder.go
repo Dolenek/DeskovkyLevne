@@ -65,38 +65,6 @@ select
   count(*) over()::bigint as total_count
 from `
 
-func buildSearchQuery(
-	relation string,
-	whereSQL string,
-	args []any,
-	limit int,
-) (string, []any) {
-	limitPlaceholder := fmt.Sprintf("$%d", len(args)+1)
-	query := searchRowsSelect + relation + ` catalog_summary` + whereSQL + `
-order by product_name asc, product_name_normalized asc
-limit ` + limitPlaceholder + `;`
-	return query, append(append([]any{}, args...), limit)
-}
-
-const searchRowsSelect = `
-select
-  product_code,
-  product_name,
-  product_name_normalized,
-  product_name_search,
-  currency_code,
-  availability_label,
-  latest_price::double precision,
-  hero_image_url,
-  coalesce(gallery_image_urls, '{}'::text[]),
-  greatest(1, (
-    select count(distinct seller_state.seller)::integer
-    from public.catalog_slug_seller_state seller_state
-    where seller_state.product_name_normalized = catalog_summary.product_name_normalized
-  )) as seller_count,
-  coalesce(category_tags, '{}'::text[])
-from `
-
 func buildWhere(filters Filters) (string, []any) {
 	clauses := make([]string, 0, 8)
 	args := make([]any, 0, 8)
@@ -136,6 +104,9 @@ func appendAvailabilityClauses(clauses *[]string, availability string) {
 }
 
 func appendPriceClauses(clauses *[]string, args *[]any, minPrice *float64, maxPrice *float64) {
+	if minPrice != nil || maxPrice != nil {
+		*clauses = append(*clauses, "currency_code = 'CZK'")
+	}
 	if minPrice != nil {
 		*args = append(*args, *minPrice)
 		*clauses = append(*clauses, fmt.Sprintf("latest_price >= $%d", len(*args)))
@@ -196,11 +167,12 @@ func buildSearchClause(args *[]any, query string) string {
 
 func catalogOrderSQL(sort string) string {
 	const tieBreak = "product_name asc, product_name_normalized asc"
+	const currencies = "latest_price is null, (currency_code = 'CZK') desc nulls last, currency_code collate \"C\" asc nulls last, "
 	switch sort {
 	case "price_asc":
-		return "latest_price asc nulls last, " + tieBreak
+		return currencies + "latest_price asc nulls last, " + tieBreak
 	case "price_desc":
-		return "latest_price desc nulls last, " + tieBreak
+		return currencies + "latest_price desc nulls last, " + tieBreak
 	default:
 		return tieBreak
 	}
