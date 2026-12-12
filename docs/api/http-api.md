@@ -135,8 +135,9 @@ Optional parameters:
 
 Each row includes canonical slug, product name/code, current price, currency,
 availability, images, `seller_count`, and category tags.
-Before limiting results, SQL ranks exact normalized display names first, then
-prefixes, then all other matches including aliases. Within each group it prefers
+Before limiting results, SQL ranks exact normalized display names and exact
+slugs first, then language siblings of the requested slug, then title
+prefixes, then other matches including aliases. Within each group it prefers
 in-stock products, then more sellers, then ascending name and canonical slug.
 
 ```json

@@ -2,7 +2,8 @@ package catalog
 
 import "fmt"
 
-// Keep aliases in the token filter, but rank the displayed title independently.
+// Edition labels can turn an exact title into a prefix. Rank the original
+// product URL and its siblings before expansions of the same game.
 const suggestionSelect = `
 select
   product_code, product_name, product_name_normalized, product_name_search,
@@ -11,13 +12,15 @@ select
   %s as seller_count, coalesce(category_tags, '{}'::text[])
 from %s catalog_summary
 cross join lateral (
-  select %s as title
+  select %s as title, replace($%d, ' ', '-') as requested_slug
 ) normalized
 %s
 order by
-  case when normalized.title = $%d then 0
-       when starts_with(normalized.title, $%d) then 1
-       else 2 end,
+  case when normalized.title = $%d or product_name_normalized = normalized.requested_slug then 0
+       when metadata->'languageVariants' @> jsonb_build_array(
+         jsonb_build_object('slug', normalized.requested_slug)) then 1
+       when starts_with(normalized.title, $%d) then 2
+       else 3 end,
   is_available desc nulls last, seller_count desc,
   product_name asc, product_name_normalized asc
 limit $%d;`
@@ -36,6 +39,6 @@ func buildSearchQuery(relation, whereSQL string, args []any, normalizedQuery str
 		title = "suggestion_title"
 	}
 	position := len(args) + 1
-	query := fmt.Sprintf(suggestionSelect, count, relation, title, whereSQL, position, position, position+1)
+	query := fmt.Sprintf(suggestionSelect, count, relation, title, position, whereSQL, position, position, position+1)
 	return query, append(append([]any{}, args...), normalizedQuery, limit)
 }

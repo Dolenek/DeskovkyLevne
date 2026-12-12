@@ -10,6 +10,8 @@ func TestSuggestionOrderBeforeLimit(t *testing.T) {
 	query, params := buildSearchQuery(defaultSummaryRelation, where, args, "zluta hra", 60)
 	for _, part := range []string{
 		"coalesce(seller_count, 1)", "normalized.title = $3", "starts_with(normalized.title, $3)",
+		"replace($3, ' ', '-') as requested_slug", "product_name_normalized = normalized.requested_slug",
+		"metadata->'languageVariants' @> jsonb_build_array(",
 		"is_available desc nulls last, seller_count desc", "product_name asc, product_name_normalized asc\nlimit $4",
 	} {
 		if !strings.Contains(query, part) {
