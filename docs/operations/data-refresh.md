@@ -82,6 +82,8 @@ reset role;
 ```sql
 refresh materialized view concurrently public.catalog_slug_seller_summary;
 refresh materialized view concurrently public.catalog_slug_summary;
+-- After the optional legacy switch, if serving code-only compatibility reads
+refresh materialized view concurrently public.product_catalog_index;
 ```
 - Canonical SQL file: `infra/rewrite/sql/refresh-catalog-aggregates-concurrently.sql`
 

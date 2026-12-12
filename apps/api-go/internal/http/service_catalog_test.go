@@ -11,7 +11,7 @@ import (
 
 func TestNormalizeServiceOptionsAppliesDefaults(t *testing.T) {
 	normalized := normalizeServiceOptions(ServiceOptions{})
-	if normalized.CacheNamespace != "api-v3" {
+	if normalized.CacheNamespace != "api-v4" {
 		t.Fatalf("unexpected namespace %q", normalized.CacheNamespace)
 	}
 	if normalized.CacheTTL.Catalog != 120*time.Second ||

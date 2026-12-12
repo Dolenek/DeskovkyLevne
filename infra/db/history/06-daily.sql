@@ -12,7 +12,7 @@ with mapped as (
   select f.original_slug as family,
     s.seller,min(r.slug) slug
   from source_offer s join route r using(offer_id) join original_family f using(offer_id)
-  group by 1,2 having count(*)=1
+  group by 1,2 having count(distinct (s.product_code,s.language_key,r.slug))=1
 ), safe_mapping as (
   select *,count(*) over(partition by slug,seller) as target_sources from mapped
 )
@@ -66,7 +66,10 @@ begin
       min_price=least(day.min_price,excluded.min_price),max_price=greatest(day.max_price,excluded.max_price),
       closing_price=case when excluded.last_scraped_at>day.last_scraped_at then excluded.closing_price else day.closing_price end,
       opening_price=case when excluded.first_scraped_at<day.first_scraped_at then excluded.opening_price else day.opening_price end
-  where day.currency_code=excluded.currency_code;
+  where day.currency_code=excluded.currency_code and (
+    day.snapshot_count<excluded.snapshot_count or day.first_scraped_at>excluded.first_scraped_at
+    or day.last_scraped_at<excluded.last_scraped_at or day.min_price>excluded.min_price
+    or day.max_price<excluded.max_price);
   get diagnostics affected=row_count;
   return affected;
 end $$;
@@ -85,7 +88,7 @@ begin
     select *,last_value(price) over w as opening,min(price) over w as low,max(price) over w as high,
       count(*) over w as n,min(checked_at) over w as first_check,
       row_number() over w as position
-    from readings window w as (partition by offer_id,price_date,currency order by checked_at desc,id desc
+    from readings window w as (partition by slug,seller,product_code,price_date,currency order by checked_at desc,id desc
       rows between unbounded preceding and unbounded following)
   )
   select distinct on (slug,seller,price_date) slug,slug,seller,price_date,currency,

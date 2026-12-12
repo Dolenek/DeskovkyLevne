@@ -265,7 +265,7 @@ Current codes:
 
 Except for featured products, successful public read responses include `Cache-Control` with endpoint-specific
 freshness and stale-while-revalidate values. Server-side Redis keys use the
-`api-v3` namespace by default. Concurrent misses are coalesced without tying the
+`api-v4` namespace by default. Concurrent misses are coalesced without tying the
 shared load to the first caller's cancellation. JSON responses support gzip
 compression when requested by the client.
 

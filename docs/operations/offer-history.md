@@ -50,7 +50,11 @@ Use a direct session, not a transaction pool, for migrations and exports.
    `select offer_history.copy_batch(8)` until zero. Commit each call. Check
    pending entries in `batches`, space and write latency between batches.
    A repeated stage picks up newly appended rows.
-6. Compare counts and bytes with `measure.sql`. First test without language
+6. Run `verify-boundaries.sql` before compact ingestion. It compares all
+   endpoint fields with the original observations, one seller code at a
+   time. Reconcile all narrow receipts by ID, seller, code, timestamp,
+   currency, price and list price. Compare counts and bytes with
+   `measure.sql`. First test without language
    splitting. Then enable `offer_history.control.variants` and compare the
    variant projection separately. Reconcile every unexplained difference.
    The source grouping is seller and code, even across month boundaries.
@@ -97,8 +101,25 @@ switching the original tables from `offer_previous` back into public. Restore
 the catalog refresh functions, view references, permissions and sequence
 position before resuming the old writer. Never point it at the daily view.
 
-Retiring any original data requires separate explicit approval. The legacy
-table owns an identity sequence. The compact writer uses its own receipt sequence initialized
-above the old high-water mark. The original raw table default still depends
-on the legacy sequence and must be detached before retiring the legacy owner. Rebuild and compare the dependent materialized views
-identified by `legacy-coverage.sql`. Matching raw rows alone is insufficient.
+## Legacy dependencies
+
+Retiring any original data requires separate explicit approval. After
+activation and a successful `legacy-coverage.sql` audit, the optional
+`legacy-switch.sql` runs once as the legacy owner with permission to assume
+the partitioned table owner's role. Keep raw writes paused. The transaction
+builds the three compatibility materialized views from the current catalog
+and checks column types, indexes and cardinality before publishing them.
+It moves the original views intact to `offer_previous`. Refresh the public
+compatibility views explicitly if using them for operational fallback.
+`product_catalog_index` keeps one current winner per code for old clients.
+Use the seller state for charts.
+
+The legacy identity retains its own sequence under
+`product_price_snapshots_legacy_id_seq`. A separate sequence owned by the
+partitioned table takes the conventional name and all raw defaults. Compact
+checks use `offer_history.receipt_id`. Reconcile high-water marks again
+before resuming either old writer. To undo the view swap, move the public
+compatibility views back to `offer_compat` and the originals back to
+`public` in one transaction. The independent raw sequence can remain.
+Retained original views still reference the legacy table. Any proposed
+retirement must explicitly account for those dependencies.

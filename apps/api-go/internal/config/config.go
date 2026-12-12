@@ -103,7 +103,7 @@ func applyCacheConfig(cfg *Config) {
 	cfg.RedisAddr = strings.TrimSpace(os.Getenv("REDIS_ADDR"))
 	cfg.RedisPassword = os.Getenv("REDIS_PASSWORD")
 	cfg.RedisDB = readInt("REDIS_DB", 0)
-	cfg.CacheNamespace = getenv("API_CACHE_NAMESPACE", "api-v3")
+	cfg.CacheNamespace = getenv("API_CACHE_NAMESPACE", "api-v4")
 	cfg.CacheTTLCatalog = readDuration("API_CACHE_TTL_CATALOG", 120*time.Second)
 	cfg.CacheTTLSearch = readDuration("API_CACHE_TTL_SEARCH", 60*time.Second)
 	cfg.CacheTTLProduct = readDuration("API_CACHE_TTL_PRODUCT", 300*time.Second)
@@ -131,7 +131,7 @@ func normalizeConfig(cfg Config) (Config, error) {
 		cfg.DBMinConns = cfg.DBMaxConns
 	}
 	if cfg.CacheNamespace == "" {
-		cfg.CacheNamespace = "api-v3"
+		cfg.CacheNamespace = "api-v4"
 	}
 	if cfg.CatalogSummaryRelation == "" {
 		cfg.CatalogSummaryRelation = "public.catalog_slug_state"

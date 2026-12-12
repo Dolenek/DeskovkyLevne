@@ -6,10 +6,17 @@ with sizes as (
     (select sum(pg_total_relation_size(relid))
           from pg_partition_tree('offer_history.boundary') where isleaf) boundaries,
     (select sum(pg_total_relation_size(oid)) from pg_class
-       where relnamespace='offer_history'::regnamespace and relkind='r'
-         and relname in ('head','source_offer','observation','batches','route','dirty','original_family','control')) supporting
+       where relnamespace='offer_history'::regnamespace and relkind in ('r','S')
+         and relname !~ '^boundary_' and relname<>'day') supporting,
+    pg_total_relation_size('offer_history.day') as new_days,
+    pg_total_relation_size('public.catalog_slug_state')
+      + pg_total_relation_size('public.catalog_slug_seller_state') as old_catalog,
+    pg_total_relation_size('offer_stage.catalog_slug_state')
+      + pg_total_relation_size('offer_stage.catalog_slug_seller_state') as new_catalog
 )
-select *,original-boundaries-supporting as saved_bytes,
+-- The original daily table remains in both layouts.
+select *,original-boundaries-supporting as history_difference_bytes,
+  original+old_catalog-boundaries-supporting-new_days-new_catalog as layout_difference_bytes,
   round(100*(original-boundaries-supporting)/nullif(original,0),2) as saved_percent
 from sizes;
 with raw_counts as (select seller,count(*) as original_rows from public.product_price_snapshots group by 1),

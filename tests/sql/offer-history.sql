@@ -103,4 +103,18 @@ do $$ begin
   assert exists(select from catalog_slug_state where product_name_normalized='catan' and latest_price=1299);
   assert (select count(*)=90 from product_price_snapshots);
 end $$;
+drop table pg_temp.tmp_changed_slugs,pg_temp.tmp_changed_source_slugs,
+ pg_temp.tmp_seller_state_delta,pg_temp.tmp_slug_state_delta,pg_temp.resolved_routes,pg_temp.refresh_scope;
+select offer_history.record_check(to_jsonb(p)||jsonb_build_object(
+    'product_code','1','product_name_normalized','catan-alt','price_with_vat',1199),
+    '2026-04-01 14:00',gen_random_uuid())
+from public.product_price_snapshots p limit 1;
+select public.refresh_catalog_daily_price_history('2026-04-01');
+select public.refresh_catalog_state_incremental('2026-04-01');
+do $$ begin
+  assert (select latest_price=1199 from catalog_slug_state where product_name_normalized='catan-alt'),
+    'A cheaper obsolete alias must not compete with the same offer';
+  assert (select snapshot_count=4 and closing_price=1199 and min_price=899
+    from offer_history.day where canonical_product_id='catan-alt' and price_date='2026-04-01');
+end $$;
 rollback;

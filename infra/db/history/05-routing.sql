@@ -76,12 +76,17 @@ from distinct_slugs s join distinct_slugs v using(family)
 group by s.slug,s.language_key;
 
 create or replace view winner as
-with ranked as (
-  select distinct on (r.slug,h.seller)
-    r.slug,h.seller,h.product_code,h.offer_id,h.latest_id,h.checked_at,o.currency
+with current_codes as (
+  -- Aliases can map multiple historical names of the same offer to one slug.
+  select distinct on (r.slug,h.seller,h.product_code)
+    r.slug,h.seller,h.product_code,h.offer_id,h.latest_id,h.checked_at
   from latest_source h join route r using(offer_id)
+  order by r.slug,h.seller,h.product_code,h.checked_at desc,h.latest_id desc
+), ranked as (
+  select distinct on (h.slug,h.seller) h.*,o.currency
+  from current_codes h
   join observation o on o.id=h.latest_id
-  order by r.slug,h.seller,o.available desc,(o.currency='CZK') desc,o.currency collate "C",
+  order by h.slug,h.seller,o.available desc,(o.currency='CZK') desc,o.currency collate "C",
     o.price,h.product_code collate "C",h.checked_at desc,h.latest_id desc
 )
 select r.slug,r.seller,r.product_code,r.offer_id,b.started_at,b.start_id,
@@ -106,7 +111,12 @@ create or replace trigger source_moved after update on head
 -- Fetch a single large payload for each winner. Read prices from narrow receipts.
 create or replace view catalog_source as
 select w.slug,w.checked_at,w.started_at as changed_at,(b.snapshot).*
-from winner w join boundary b using(seller,product_code,started_at,start_id)
-where b.is_last=(w.latest_id<>w.start_id) and (b.snapshot).id=w.latest_id;
+from winner w cross join lateral (
+  select snapshot from boundary b
+  where (b.seller,b.product_code,b.started_at,b.start_id,b.is_last)=
+    (w.seller,w.product_code,w.started_at,w.start_id,w.latest_id<>w.start_id)
+    and (b.snapshot).id=w.latest_id
+  limit 1
+) b;
 
 reset search_path;

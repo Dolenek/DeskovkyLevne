@@ -23,6 +23,9 @@
 - A shop can reuse a code across multiple slugs. Keep each distinct source
   slug addressable while comparing adjacent records within the seller/code
   stream. The latest evidence determines the current edition for each slug.
+- Within a slug and seller, multiple approved names of one code share a
+  single current offer. Its latest check wins before price comparison.
+  Daily opening, closing and range include checks under all those names.
 - Current offers and daily points rank confirmed available sources first,
   then CZK, currency code, lower price and stable source code. The comparison
   is per language and seller. Only checked offers participate in a given day.

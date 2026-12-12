@@ -65,7 +65,7 @@ func NewService(
 
 func normalizeServiceOptions(options ServiceOptions) ServiceOptions {
 	defaults := ServiceOptions{
-		CacheNamespace: "api-v3",
+		CacheNamespace: "api-v4",
 		CacheTTL: CacheTTLConfig{
 			Catalog:    120 * time.Second,
 			Search:     60 * time.Second,
