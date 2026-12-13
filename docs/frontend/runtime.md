@@ -211,8 +211,13 @@ SEO canonical link with the resolved canonical slug.
 - Catalog navigation and language selection remain available on mobile and tablet.
   Landing statistics show the API-backed tracked count and descriptive comparison/
   history labels; no fixed shop count or daily refresh percentage is claimed.
-- Product galleries deduplicate normalized image URLs and skip placeholder or
-  thumbnail-only images such as `blank.gif` and `150x150` assets.
+- Product galleries and prerendered previews use `shared/product-images.mjs`
+  to deduplicate normalized URLs, keep the first width of each Xzone photo
+  and skip `blank.gif` and `150x150` assets.
+- If an image fails to load or decodes to a single pixel in either dimension,
+  the gallery removes both its slide and thumbnail for the current visit.
+  When no images remain it tries the other sellers' cover images, then the
+  product initial. The source observations remain unchanged.
 - Catalog URLs are untrusted input. Seller links are rendered only for absolute,
   credential-free HTTPS URLs. Images are accepted only from HTTPS URLs or local
   absolute paths. The same rules apply to visible UI, JSON-LD, social metadata,

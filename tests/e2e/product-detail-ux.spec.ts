@@ -1,6 +1,13 @@
 import { expect, test } from "playwright/test";
 import { productDetailResponseFromRows } from "./apiMocks";
 
+test.beforeEach(async ({ page }) => {
+  await page.route("https://cdn.example.com/**", route => route.fulfill({
+    contentType: "image/png",
+    path: "public/logo.png",
+  }));
+});
+
 const productRows = [
   {
     id: 1,

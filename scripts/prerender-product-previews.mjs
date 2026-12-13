@@ -1,3 +1,4 @@
+import { collectDistinctImages } from "../shared/product-images.mjs";
 import { compareOfferCurrencies, getAvailabilityTone, mapAvailabilityToSchema } from "../shared/availability.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -85,42 +86,14 @@ const normalizeArray = (value) => {
   return [];
 };
 
-const toLargeImageUrl = (url) =>
-  url.includes("/related/") ? url.replace("/related/", "/big/") : url;
-
-const isUsableProductImage = (url) => {
-  const normalized = url.toLowerCase();
-  return (
-    normalized.length > 0 &&
-    !normalized.includes("blank.gif") &&
-    !normalized.includes("/150x150")
+const collectProductImages = (productRow, sellerRows) =>
+  collectDistinctImages(
+    [productRow, ...sellerRows].flatMap((row) => [
+      row.hero_image_url,
+      ...normalizeArray(row.gallery_image_urls),
+    ]),
+    sanitizeImageUrl,
   );
-};
-
-const collectProductImages = (productRow, sellerRows) => {
-  const uniqueImages = new Set();
-  const orderedImages = [];
-  const addImage = (url) => {
-    const safeUrl = sanitizeImageUrl(url);
-    if (!safeUrl) {
-      return;
-    }
-    const largeImageUrl = toLargeImageUrl(safeUrl);
-    if (!isUsableProductImage(largeImageUrl) || uniqueImages.has(largeImageUrl)) {
-      return;
-    }
-    uniqueImages.add(largeImageUrl);
-    orderedImages.push(largeImageUrl);
-  };
-
-  addImage(productRow.hero_image_url);
-  normalizeArray(productRow.gallery_image_urls).forEach(addImage);
-  sellerRows.forEach((sellerRow) => {
-    addImage(sellerRow.hero_image_url);
-    normalizeArray(sellerRow.gallery_image_urls).forEach(addImage);
-  });
-  return orderedImages;
-};
 
 export const toFinitePrice = (value) => {
   if (
