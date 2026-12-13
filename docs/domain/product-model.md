@@ -29,6 +29,8 @@
   A check of another code never advances the selected offer's verification
   time. A daily chart point can come from a different code if only that
   code was checked on the date shown.
+- A confirmed closed shop retains its history. Its catalog seller row has
+  no current price or purchase URL and cannot win the live offer comparison.
 - Current offers and daily points rank confirmed available sources first,
   then CZK, currency code, lower price and stable source code. The comparison
   is per language and seller. Only checked offers participate in a given day.

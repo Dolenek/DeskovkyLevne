@@ -80,6 +80,8 @@ Cache keys include the sort value. The exact total
 is calculated with the page query; an out-of-range non-zero offset uses a
 fallback count query.
 Catalog `q` uses the same 120-character limit as search suggestions.
+For a confirmed closed retailer the product detail retains seller history
+with null `latest_price` and `source_url`. It has no purchasable offer.
 Catalog rows include `seller_count` and nullable `offer_seller`. Pricing and
 availability fields use the [selected offer](../domain/product-model.md#current-offer-presentation).
 Legacy summary relations return a null `offer_seller`.

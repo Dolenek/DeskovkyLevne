@@ -105,6 +105,14 @@ switching the original tables from `offer_previous` back into public. Restore
 the catalog refresh functions, view references, permissions and sequence
 position before resuming the old writer. Never point it at the daily view.
 
+## Closed retailers
+
+After activation, run `infra/db/history/retired-sellers.sql` between refreshes.
+It excludes Deskotéka from live pricing, stock and order links. The seller row,
+historical observations, graphs and last real check time remain available.
+Register a confirmed closure in the trigger condition and the refresh scope
+together. A temporary fetch failure never qualifies as a closure.
+
 ## Legacy dependencies
 
 Retiring any original data requires separate explicit approval. After
