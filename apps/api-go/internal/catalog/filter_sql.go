@@ -21,6 +21,14 @@ var categoryTagRules = map[string]categoryTagRule{
 	"rodinna": {
 		matches: []tagFieldMatch{{field: "game_type_tags", tags: []string{"Rodinn\u00e1"}}},
 	},
+	"party": {matches: []tagFieldMatch{
+		{field: "game_type_tags", tags: []string{"Párty", "Party", "Párty hra"}},
+		{field: "category_tags", tags: []string{"Párty hry", "Party hry", "Párty", "Párty a zábavné hry"}},
+	}},
+	"detske": {matches: []tagFieldMatch{
+		{field: "game_type_tags", tags: []string{"Dětská", "Dětské"}},
+		{field: "category_tags", tags: []string{"Dětské hry", "Hry pro děti", "Pro děti", "Dětské deskové hry"}},
+	}},
 	"fantasy": {
 		matches: []tagFieldMatch{
 			{field: "genre_tags", tags: []string{"Fantasy"}},

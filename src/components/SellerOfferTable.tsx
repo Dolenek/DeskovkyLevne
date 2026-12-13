@@ -23,7 +23,7 @@ export const SellerOfferTable = ({ series, locale, t, compact = false }: SellerO
       <p className="mb-3 text-sm text-muted">
         {t("detailOfferOrdering")} {t("detailWithoutShipping")}
       </p>
-      <div className="overflow-hidden rounded-lg border border-line bg-white shadow-sm">
+      <div className="overflow-hidden rounded-lg border border-line bg-white">
         <div className="hidden grid-cols-[1.25fr_0.75fr_1fr_0.85fr] gap-3 border-b border-line bg-slate-50 px-4 py-3 text-xs font-bold md:grid">
           <span>{t("sellerOfferShop")}</span>
           <span>{t("sellerOfferPrice")}</span>

@@ -29,19 +29,8 @@ type OverlayContentProps = Omit<ProductSearchOverlayProps, "visible" | "onClose"
   onActivateIndex: (index: number) => void;
 };
 
-const renderOverlayContent = ({
-  loading,
-  error,
-  results,
-  query,
-  locale,
-  t,
-  onRetry,
-  onSelect,
-  activeIndex,
-  listRef,
-  onActivateIndex,
-}: OverlayContentProps): ReactNode => {
+const renderOverlayContent = (props: OverlayContentProps): ReactNode => {
+  const { loading, error, results, query, locale, t, onRetry, onSelect, activeIndex, listRef, onActivateIndex } = props;
   if (loading) {
     return <SearchOverlaySkeleton />;
   }
@@ -78,11 +67,7 @@ const renderOverlayContent = ({
   );
 };
 
-export const ProductSearchOverlay = ({
-  visible,
-  onClose,
-  ...contentProps
-}: ProductSearchOverlayProps) => {
+const useOverlay = ({ visible, onClose, ...contentProps }: ProductSearchOverlayProps) => {
   const { results, loading, error } = contentProps;
   const top = useSearchOverlayPosition(visible);
   const { headerRef, hintsRef, listRef, panelRef, visibleResultLimit } =
@@ -100,26 +85,30 @@ export const ProductSearchOverlay = ({
     onClose,
   });
 
-  if (!visible) {
-    return null;
-  }
+  return { top, headerRef, hintsRef, listRef, panelRef, visibleResults, activeIndex, setActiveIndex };
+};
+
+export const ProductSearchOverlay = (props: ProductSearchOverlayProps) => {
+  const { top, headerRef, hintsRef, listRef, panelRef, visibleResults, activeIndex, setActiveIndex } = useOverlay(props);
+  const { visible, onClose, ...contentProps } = props;
+  if (!visible) return null;
 
   return (
     <div style={{ paddingTop: top }} className="fixed inset-0 z-40 flex items-start justify-center px-4 sm:px-6 lg:px-10">
       <button
         type="button"
-        className="absolute inset-0 bg-navy/20 backdrop-blur-sm"
+        className="absolute inset-0 bg-navy/15"
         onClick={onClose}
         aria-label={contentProps.t("searchOverlayClose")}
       />
       <div
         ref={panelRef}
         style={{ maxHeight: `calc(100dvh - ${top + 16}px)` }}
-        className="relative z-10 flex w-full max-w-3xl flex-col rounded-lg border border-line bg-white p-4 shadow-2xl"
+        className="relative z-10 flex w-full max-w-3xl flex-col rounded-lg border border-line bg-white p-3 shadow-lg"
       >
         <div
           ref={headerRef}
-          className="mb-3 flex items-center justify-center gap-2 text-sm font-extrabold text-navy"
+          className="mb-3 flex items-center justify-center gap-2 text-sm font-semibold text-navy"
         >
           <Icon name="search" className="h-4 w-4 text-primary" />
           {contentProps.t("searchResultsTitle")}

@@ -39,6 +39,9 @@ export const formatAvailabilityLabel = (
   }
 
   const normalized = normalizeAvailabilityLabel(decoded);
+  if (/^(neznama dostupnost|dostupnost neznama|unknown availability|availability unknown)/.test(normalized)) {
+    return AVAILABILITY_COPY[locale].unknown;
+  }
   if (["instock", "in stock", "skladem", "do kosiku"].includes(normalized)) {
     return AVAILABILITY_COPY[locale].available;
   }

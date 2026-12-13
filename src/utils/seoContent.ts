@@ -5,7 +5,7 @@ export const HOME_SEO_COPY: Record<LocaleKey, { title: string; description: stri
   cs: {
     title: "Deskovky Levně | Srovnávač cen deskových her",
     description:
-      "Sledujte historii cen deskových her u českých obchodů, filtrujte dostupnost a kategorie a přejděte na detail slugu s grafem pro každý obchod.",
+      "Sledujte historii cen deskových her u českých obchodů, filtrujte dostupnost a kategorie a porovnejte vývoj ceny v jednotlivých obchodech.",
     keywords: [
       "deskové hry",
       "srovnání cen",
@@ -19,7 +19,7 @@ export const HOME_SEO_COPY: Record<LocaleKey, { title: string; description: stri
   en: {
     title: "Deskovky Levně | Czech board game price tracker",
     description:
-      "Track board game prices across Czech retailers, filter by availability or category, and open each slug for price history per shop.",
+      "Track board game prices across Czech retailers, filter by availability or category, and compare the price history for each shop.",
     keywords: [
       "board games",
       "price tracker",
@@ -55,7 +55,7 @@ export const LANDING_SEO_COPY: Record<
     deskove: {
       title: "Deskové hry | Přehled a ceny deskovek",
       description:
-        "Deskové hry od českých prodejců. Prohlédněte si dostupnost, cenu a historii u každého slugu.",
+        "Deskové hry od českých prodejců. Prohlédněte si dostupnost, cenu a historii u každé hry.",
       keywords: [
         "deskové hry",
         "deskovky",
@@ -69,7 +69,7 @@ export const LANDING_SEO_COPY: Record<
     levne: {
       title: "Affordable board games | Czech price tracker",
       description:
-        "Affordable board games from Czech retailers. Compare current prices, availability, and price history by slug.",
+        "Affordable board games from Czech retailers. Compare current prices, availability, and price history by shop.",
       keywords: [
         "affordable board games",
         "board game deals",
@@ -80,7 +80,7 @@ export const LANDING_SEO_COPY: Record<
     deskove: {
       title: "Board games | Czech price overview",
       description:
-        "Board games from Czech retailers. Explore availability, price, and history per slug.",
+        "Board games from Czech retailers. Explore availability, price, and price history for each game.",
       keywords: [
         "board games",
         "Czech board games",

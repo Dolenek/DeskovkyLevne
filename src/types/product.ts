@@ -76,7 +76,7 @@ export interface ProductCatalogIndexRow {
   seller_count?: number | null;
 }
 
-export type CatalogSearchRow = Pick<
+export type CatalogSearchRow = Edition & Pick<
   ProductCatalogIndexRow,
   | "product_code"
   | "product_name"
@@ -140,7 +140,7 @@ export interface ProductSeries extends Edition {
   sellerCount?: number | null;
 }
 
-export interface ProductSearchResult {
+export interface ProductSearchResult extends Edition {
   slug: string;
   label: string;
   primaryProductCode: string | null;

@@ -25,10 +25,10 @@ const selectionActions = (selection: CatalogSelection, dispatch: Dispatch<Select
     dispatch({ type: "toggle", key: "playtimeRangeFilters", value }),
   handleAgeRatingToggle: (value: CatalogSelection["ageRatingFilters"][number]) =>
     dispatch({ type: "toggle", key: "ageRatingFilters", value }),
-  handleSaleToggle: () =>
+  handleSaleToggle: (movement: NonNullable<CatalogSelection["priceMovementFilter"]>) =>
     dispatch({
       type: "set",
-      changes: { priceMovementFilter: selection.priceMovementFilter ? null : "decreased" },
+      changes: { priceMovementFilter: selection.priceMovementFilter === movement ? null : movement },
     }),
   resetFilters: () => dispatch({ type: "reset" }),
   removeFilter: (key: string) => dispatch({ type: "remove", key }),

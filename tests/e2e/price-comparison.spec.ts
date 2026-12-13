@@ -26,26 +26,6 @@ test("currency axes and seller toggles work on mobile and desktop", async ({ pag
   await expect(charts).toContainText("€");
 });
 
-test("the homepage uses a single compact selection with distinct hero and cards", async ({ page }) => {
-  await mockSearchPageApi(page);
-  const requests: string[] = [];
-  const rows = Array.from({ length: 12 }, (_, index) => ({
-    ...baseCatalogRow, product_name_normalized: `game-${index}`, product_name: `Game ${index}`,
-  }));
-  await page.route("**/api/v1/catalog/featured*", async (route) => {
-    requests.push(route.request().url());
-    await route.fulfill({ json: { rows } });
-  });
-  await page.goto("/");
-  const products = page.locator('main a[href^="/deskove-hry/game-"]');
-  await expect(products).toHaveCount(5);
-  const paths = await products.evaluateAll((links) => links.map((link) => link.getAttribute("href")));
-  expect(new Set(paths).size).toBe(5);
-  expect(requests.every((url) => !url.includes("random_seed"))).toBe(true);
-  await expect(products.nth(1)).toContainText(/od 499/);
-  await expect(products.nth(1)).toContainText("Skladem");
-  await expect(products.nth(1)).toContainText("Porovnat nabídky");
-});
 
 test("period and shop selections control the visible price statistics", async ({ page }) => {
   const snapshot = (seller: string, scraped_at: string, price_with_vat: number) =>
@@ -69,4 +49,66 @@ test("period and shop selections control the visible price statistics", async ({
   await expect(stats.getByText("Najáda")).toBeVisible();
   await page.getByRole("button", { name: "English" }).click();
   await expect(page.getByRole("table", { name: "Price statistics" })).toContainText("One record");
+});
+
+test("homepage collections link to matching in-stock catalog results", async ({ page }) => {
+  await mockSearchPageApi(page);
+  const requests: URLSearchParams[] = [];
+  await page.route("**/api/v1/catalog?*", async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    requests.push(params);
+    const rows = Array.from({ length: 5 }, (_, index) => ({
+      ...baseCatalogRow, product_name_normalized: `game-${params.get("sort")}-${index}`,
+      product_name: `Game ${index}`, metadata: { minPlayers: 2, maxPlayers: 4, minPlaytime: 30, maxPlaytime: 45 },
+    }));
+    await route.fulfill({ json: { rows, total: rows.length } });
+  });
+  await page.goto("/");
+  await expect(page.getByRole("textbox")).toHaveCount(1);
+  const cards = page.locator('main a[href^="/deskove-hry/game-"]');
+  await expect(cards).toHaveCount(15);
+  expect(requests.every(params => params.get("availability") === "available" && params.get("view") === "cards")).toBe(true);
+  await expect(cards.first()).toContainText(/od 499/);
+  await expect(cards.first()).toContainText("2–4 hráči · 30–45 min");
+  await expect(cards.first()).not.toContainText("Porovnat nabídky");
+  await page.screenshot({path: test.info().outputPath("home-desktop.png")});
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(cards.nth(1)).toBeInViewport();
+  await expect(cards.nth(4)).toBeHidden();
+  await page.screenshot({path: test.info().outputPath("home-mobile.png")});
+  expect((await cards.nth(1).boundingBox())!.y).toBe((await cards.first().boundingBox())!.y);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.getByRole("region", { name: "Nejnižší cena za 30 dní" }).getByRole("link", { name: "Zobrazit vše" }).click();
+  await expect(page).toHaveURL(/availability=available&price_movement=low_30d/);
+  await expect.poll(() => requests.at(-1)?.get("limit")).toBe("24");
+  expect(requests.at(-1)?.get("price_movement")).toBe("low_30d");
+});
+
+test("search and detail distinguish editions and skip retailer promotions", async ({ page }) => {
+  await mockSearchPageApi(page);
+  const title = "Alpha Game";
+  const product = productDetailResponseFromRows([{
+    ...baseCatalogRow, seller: "najada", short_description: "▶ Rychlá doprava a více než 40 knihkupectví",
+  }]);
+  const variants = [{ slug: "alpha-game", language: "und" }, { slug: "alpha-game-cs", language: "cs" }];
+  await page.route("**/api/v1/search/suggest?*", route => route.fulfill({ json: {
+    rows: variants.map(({ slug, language }) => ({
+      ...baseCatalogRow, product_name_normalized: slug, language, category_tags: ["Distributoři", "Hry"],
+    })),
+  } }));
+  await page.route("**/api/v1/products/alpha-game*", route =>
+    route.fulfill({ json: { ...product, language: "und", variants } }));
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/deskove-hry");
+  await page.getByRole("textbox").fill(title);
+  const suggestion = page.getByRole("button", { name: /Alpha Game.*Jazyk neuveden/ });
+  await expect(suggestion).not.toContainText("Distributoři");
+  await suggestion.click();
+  const languages = page.getByRole("navigation", { name: "Jazyk hry" });
+  await expect(languages.getByRole("link", { name: "čeština" })).toHaveAttribute("href", "/deskove-hry/alpha-game-cs");
+  const heading = page.getByRole("heading", { name: title, exact: true });
+  expect((await heading.boundingBox())!.y).toBeLessThan((await languages.boundingBox())!.y);
+  await expect(page.getByText(/Rychlá doprava/)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Zobrazit nabídku" })).toBeInViewport();
+  await page.screenshot({path: test.info().outputPath("detail-mobile.png")});
 });

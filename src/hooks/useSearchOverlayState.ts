@@ -17,9 +17,9 @@ interface UseSearchOverlayStateResult {
 }
 
 export const useSearchOverlayState = (
-  candidateLimit: number
+  candidateLimit: number, initialQuery = ""
 ): UseSearchOverlayStateResult => {
-  const [searchValue, setSearchValue] = useState("");
+  const [searchValue, setSearchValue] = useState(initialQuery);
   const [searchActive, setSearchActive] = useState(false);
   const debouncedQuery = useDebouncedValue(searchValue, 400).trim();
   const { results, loading, error, reload } = useCatalogSearch({

@@ -49,9 +49,9 @@ test("mobile detail prioritizes available offers and fits all seller histories",
   await page.goto("/deskove-hry/many-offers");
   const title = page.getByRole("heading", { name: "Many Offers", exact: true });
   await expect(title).toBeVisible();
-  const cta = page.getByRole("link", { name: "Zobrazit nabídky" });
+  const cta = page.getByRole("link", { name: "Porovnat 10 nabídek" });
   expect((await cta.boundingBox())!.y).toBeLessThan(700);
-  await expect(page.getByText("Nejlevnější skladem", { exact: true }).first().locator("..")).toContainText(
+  await expect(page.getByText("Skladem v 9 obchodech", { exact: true }).first().locator("..")).toContainText(
     "101",
   );
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /aktuálně 101/);

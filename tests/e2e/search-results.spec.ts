@@ -11,15 +11,15 @@ test("immediate Enter searches the full catalog and paginates independently of s
   await input.press("Enter");
   await expect(page).toHaveURL(/\/deskove-hry\?q=/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Výsledky vyhledávání pro „Česká hra“");
-  await expect(page.getByRole("heading", { name: /Zobrazeno/ })).toContainText("75");
-  await expect(page.locator('main a[href^="/deskove-hry/"]')).toHaveCount(10);
+  await expect(page.getByRole("heading", { name: /Nalezeno/ })).toContainText("175");
+  await expect(page.locator('main a[href^="/deskove-hry/"]')).toHaveCount(24);
   expect(requests.at(-1)?.searchParams.get("q")).toBe("ceska hra");
   expect(requests.at(-1)?.searchParams.has("min_price")).toBe(false);
   expect(requests.at(-1)?.searchParams.has("max_price")).toBe(false);
   await page.getByRole("button", { name: "Stránka 2", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Česká hra 11", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Česká hra 25", exact: true })).toBeVisible();
   expect(requests.at(-1)?.searchParams.get("q")).toBe("ceska hra");
-  expect(requests.at(-1)?.searchParams.get("offset")).toBe("10");
+  expect(requests.at(-1)?.searchParams.get("offset")).toBe("24");
 });
 
 test("direct links, refresh and history restore the query; a card opens its slug", async ({ page }) => {
@@ -51,7 +51,7 @@ test("filters preserve query and resubmitting the same query resets filters and 
   await expect.poll(() => requests.at(-1)?.searchParams.get("categories")).toBe("strategicka");
   expect(requests.at(-1)?.searchParams.get("q")).toBe("hra");
   await page.getByRole("button", { name: "Stránka 2", exact: true }).click();
-  await expect.poll(() => requests.at(-1)?.searchParams.get("offset")).toBe("10");
+  await expect.poll(() => requests.at(-1)?.searchParams.get("offset")).toBe("24");
   const input = page.getByRole("banner").getByRole("textbox");
   await input.press("Enter");
   await expect.poll(() => requests.at(-1)?.searchParams.has("categories")).toBe(false);
@@ -64,11 +64,11 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await mockSearchResults(page);
     await page.goto("/");
-    await page.locator('main form[role="search"] input').fill("Česká hra");
+    await page.locator('header form[role="search"] input').fill("Česká hra");
     await expect(page.locator('[data-search-result-row="true"]')).not.toHaveCount(0);
-    await page.locator('main form[role="search"]').getByRole("button", { name: "Vyhledat" }).click();
+    await page.locator('header form[role="search"]').getByRole("button", { name: "Vyhledat" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Česká hra");
-    await expect(page.locator('main a[href^="/deskove-hry/"]')).toHaveCount(10);
+    await expect(page.locator('main a[href^="/deskove-hry/"]')).toHaveCount(24);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: test.info().outputPath("results.png") });
     await page.locator('main a[href="/deskove-hry/ceska-hra-1"]').click();
@@ -106,7 +106,7 @@ test("empty search clears the query and empty filtered results can reset filters
     await input.fill(query);
     await input.press("Enter");
     await expect(page).toHaveURL(/\/deskove-hry$/);
-    await expect(page.locator('main a[href^="/deskove-hry/"]')).toHaveCount(10);
+    await expect(page.locator('main a[href^="/deskove-hry/"]')).toHaveCount(24);
     expect(requests.at(-1)?.searchParams.has("q")).toBe(false);
     expect(requests.at(-1)?.searchParams.has("min_price")).toBe(false);
   }

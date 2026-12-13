@@ -10,7 +10,8 @@ Catalog/search/metadata API reads from incremental state tables:
 - `catalog_slug_state`
 - `catalog_slug_seller_state`
 
-Product detail history reads `catalog_daily_price_history`. After snapshot
+Product detail, the 30-day low filter and newest-first ordering read
+`catalog_daily_price_history`. After snapshot
 ingestion, daily history and catalog state must be refreshed to expose current
 data through API.
 

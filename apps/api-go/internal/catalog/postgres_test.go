@@ -29,6 +29,7 @@ func TestPostgresCatalog(t *testing.T) {
 	repo := NewRepository(pool, RepositoryOptions{SummaryRelation: "catalog_slug_state"})
 	checkSuggestionRanking(t, ctx, repo)
 	checkPriceCurrencies(t, ctx, repo)
+	checkCollections(t, pool)
 }
 
 func seedTestCatalog(t *testing.T, ctx context.Context, pool *pgxpool.Pool) {

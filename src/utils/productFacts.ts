@@ -42,3 +42,32 @@ export const prioritizeParameters = (parameters: SupplementaryParameter[]): Supp
     Object.values(factKeys).some((pattern) => pattern.test(normalize(name))) ? 0 : 1;
   return [...parameters].sort((left, right) => priority(left.name) - priority(right.name));
 };
+
+export const withCatalogFacts = (
+  parameters: SupplementaryParameter[], metadata?: Record<string, unknown> | null,
+) => {
+  const keys = {
+    minPlayers: "Min players", maxPlayers: "Max players",
+    minPlaytime: "Min playtime", maxPlaytime: "Max playtime", minAge: "Min age",
+  };
+  const extra = Object.entries(keys).flatMap(([key, name]) => {
+    const value = metadata?.[key];
+    return typeof value === "number" && value > 0 ? [{ name, value: String(value) }] : [];
+  });
+  return [...parameters, ...extra];
+};
+
+export const gameSummary = (parameters: SupplementaryParameter[], locale: "cs" | "en") => {
+  const get = (key: keyof typeof factKeys) => valueFor(parameters, key);
+  const players = get("players") ?? range(get("playersMin"), get("playersMax"));
+  const minutes = get("time") ?? range(get("timeMin"), get("timeMax"));
+  const age = get("age");
+  const unit = locale === "en" ? (players === "1" ? "player" : "players")
+    : players === "1" ? "hráč" : /(?:^|[–-])[2-4]$/.test(players ?? "") ? "hráči" : "hráčů";
+  const withUnit = (value: string | undefined, suffix: string) =>
+    value && /^[\d\s+≤–-]+$/.test(value) ? value + " " + suffix : value;
+  return [
+    withUnit(players, unit), withUnit(minutes, "min"),
+    age && /^\d+$/.test(age) ? age + "+" : age,
+  ].filter(Boolean).join(" · ");
+};

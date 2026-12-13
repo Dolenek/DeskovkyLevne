@@ -61,7 +61,7 @@ func TestBuildWhereIncludesNewCatalogFilters(t *testing.T) {
 		"min_players <= 4",
 		"min_playtime_minutes <= 60",
 		"min_age <= $6",
-		"price_movement = 'decreased' or latest_price < list_price_with_vat",
+		"latest_price < list_price_with_vat",
 	}
 	for _, fragment := range expectedFragments {
 		if !strings.Contains(whereSQL, fragment) {

@@ -110,7 +110,15 @@
 - Category filtering uses normalized tag arrays from supplementary parameters: `category_tags`, `genre_tags`, `game_type_tags`, and `mechanic_tags`.
 - Filter metadata and price bounds are served through API metadata endpoints, not from full client-side catalog scans.
 - Supported catalog filter dimensions are price, availability, sale state, category tags, player count, playtime, and minimum age.
-- Discount filtering includes products where `price_movement = decreased` or `latest_price < list_price_with_vat`.
+- Discount filtering requires a positive whole percentage after rounding the
+  [selected offer discount](#current-offer-presentation) to the nearest percent.
+- The 30-day low filter compares the selected offer with daily checks for the
+  same canonical slug, seller and currency from the database date minus 29 days
+  through today. It requires two or more observed days, a higher closing price
+  and a latest closing price equal to the current price and the lowest recorded
+  intraday price. A source without a selected seller has no qualifying offers.
+- The first price date across shops determines when a game entered tracking.
+  This date is independent of the latest refresh and the game’s release date.
 - Availability filters:
   - `available` requires a confirmed in-stock offer with a current price
   - `preorder` matches a pre-order signal from any seller for the slug

@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import type { ProductSearchResult } from "../../types/product";
 import { formatAvailabilityLabel, getAvailabilityTone } from "../../utils/availability";
+import { editionName, usefulCategories } from "../../utils/productPresentation";
 import { formatPrice } from "../../utils/numberFormat";
 import { SkeletonImage } from "../skeleton";
 
@@ -21,11 +22,11 @@ const fallbackInitial = (series: ProductSearchResult) =>
 
 const resultButtonClass = (active: boolean) =>
   [
-    "flex w-full flex-col gap-2 rounded-lg border px-4 py-2 text-left shadow-sm transition",
+    "flex w-full flex-col gap-1 border-b px-3 py-2 text-left transition-colors",
     "sm:flex-row sm:items-center sm:justify-between",
     active
-      ? "border-primary bg-emerald-50 shadow-md ring-2 ring-primary/20"
-      : "border-line bg-white hover:border-primary hover:shadow-md",
+      ? "border-line bg-emerald-50"
+      : "border-line bg-white hover:bg-slate-50",
   ].join(" ");
 
 const SearchResultImage = ({ series }: { series: ProductSearchResult }) => {
@@ -44,14 +45,15 @@ const SearchResultImage = ({ series }: { series: ProductSearchResult }) => {
   );
 };
 
-const SearchResultLabel = ({ series }: { series: ProductSearchResult }) => (
-  <div className="min-w-0">
-    <p className="text-base font-extrabold text-navy">{series.label}</p>
-    {series.categoryTags.length > 0 ? (
-      <p className="text-sm text-muted">{series.categoryTags.slice(0, 2).join(" · ")}</p>
-    ) : null}
-  </div>
-);
+const SearchResultLabel = ({ series, locale }: { series: ProductSearchResult; locale: SearchOverlayResultsListProps["locale"] }) => {
+  const caption = [editionName(series.language, locale), usefulCategories(series.categoryTags)[0]].filter(Boolean).join(" · ");
+  return (
+    <div className="min-w-0">
+      <p className="line-clamp-2 text-base font-semibold text-navy">{series.label}</p>
+      {caption && <p className="line-clamp-1 text-sm text-muted first-letter:uppercase">{caption}</p>}
+    </div>
+  );
+};
 
 const SearchResultMeta = ({
   series,
@@ -62,14 +64,15 @@ const SearchResultMeta = ({
 }) => (
   <div className="flex shrink-0 items-center justify-end gap-3 sm:min-w-[240px]">
     {series.availabilityLabel ? (
-      <span className={`max-w-40 truncate rounded-full px-3 py-1 text-xs font-bold ${
+      <span className={`max-w-40 truncate text-xs font-medium ${
         getAvailabilityTone(series.availabilityLabel) === "available"
-          ? "bg-emerald-100 text-primary" : "bg-slate-100 text-muted"
+          ? "text-emerald-700" : "text-muted"
       }`}>
         {formatAvailabilityLabel(series.availabilityLabel, locale)}
       </span>
     ) : null}
-    <span className="whitespace-nowrap text-lg font-extrabold text-primary">
+    <span className="whitespace-nowrap text-lg font-semibold text-primary">
+      {(series.sellerCount ?? 0) > 1 && series.latestPrice != null ? (locale === "cs" ? "od " : "from ") : ""}
       {formatPrice(series.latestPrice, series.currency ?? undefined, locale) ?? "--"}
     </span>
   </div>
@@ -99,7 +102,7 @@ const SearchResultRow = ({
     >
       <div className="flex min-w-0 items-center gap-4">
         <SearchResultImage series={series} />
-        <SearchResultLabel series={series} />
+        <SearchResultLabel series={series} locale={locale} />
       </div>
       <SearchResultMeta series={series} locale={locale} />
     </button>
@@ -114,7 +117,7 @@ export const SearchOverlayResultsList = ({
   onActivateIndex,
   onSelect,
 }: SearchOverlayResultsListProps) => (
-  <ul ref={listRef} className="space-y-2">
+  <ul ref={listRef}>
     {results.map((series, index) => (
       <SearchResultRow
         key={series.slug}

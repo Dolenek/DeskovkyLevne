@@ -5,6 +5,8 @@ func StaticFilterOptions() FilterOptions {
 		Categories: []FilterOption{
 			{Value: "strategicka", Label: "Strategick\u00e1"},
 			{Value: "rodinna", Label: "Rodinn\u00e1"},
+			{Value: "party", Label: "Párty"},
+			{Value: "detske", Label: "Pro děti"},
 			{Value: "fantasy", Label: "Fantasy"},
 			{Value: "kooperativni", Label: "Kooperativn\u00ed"},
 			{Value: "ekonomicka", Label: "Ekonomick\u00e1"},
@@ -30,6 +32,7 @@ func StaticFilterOptions() FilterOptions {
 			{Value: "preorder", Label: "P\u0159edobjedn\u00e1vka"},
 		},
 		PriceMovement: []FilterOption{
+			{Value: "low_30d", Label: "Minimum za 30 dní"},
 			{Value: "decreased", Label: "Ve slev\u011b"},
 		},
 	}

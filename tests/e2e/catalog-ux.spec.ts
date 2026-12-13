@@ -9,9 +9,9 @@ test("URL restores selection, sorting, pagination and scroll after visiting a pr
     "page",
   );
   await expect(page.getByRole("combobox", { name: "Řazení" })).toHaveValue("price_asc");
-  await expect.poll(() => requests.at(-1)?.searchParams.get("offset")).toBe("50");
+  await expect.poll(() => requests.at(-1)?.searchParams.get("offset")).toBe("120");
   await expect.poll(() => requests.at(-1)?.searchParams.get("sort")).toBe("price_asc");
-  const card = page.locator('main a[href="/deskove-hry/ceska-hra-60"]');
+  const card = page.locator('main a[href="/deskove-hry/ceska-hra-144"]');
   await card.scrollIntoViewIfNeeded();
   const previousScroll = await page.evaluate(() => window.scrollY);
   await card.click();
@@ -43,7 +43,7 @@ test("mobile catalog has one search and a keyboard-accessible filter drawer", as
   await filters.click();
   const dialog = page.getByRole("dialog", { name: "Filtry", exact: true });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Zobrazit výsledky (75)" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Zobrazit výsledky (175)" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(filters).toBeFocused();

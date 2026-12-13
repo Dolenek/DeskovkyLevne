@@ -19,6 +19,10 @@ func buildRowsQuery(
 ) (string, []any) {
 	rowArgs := append([]any{}, args...)
 	orderSQL := catalogOrderSQL(filters.Sort)
+	if filters.Sort == "recommended" && filters.RandomSeed == nil && normalizeSearchQuery(filters.Query) != "" {
+		rowArgs = append(rowArgs, normalizeSearchQuery(filters.Query))
+		orderSQL = titleRank(relation, len(rowArgs)) + orderSQL
+	}
 	if filters.RandomSeed != nil {
 		rowArgs = append(rowArgs, *filters.RandomSeed)
 		orderSQL = fmt.Sprintf(
@@ -32,7 +36,7 @@ func buildRowsQuery(
 	if relation == defaultSummaryRelation || relation == "catalog_slug_state" {
 		offerSeller = "offer_seller"
 	}
-	query := fmt.Sprintf(catalogRowsSelect, offerSeller) + relation + whereSQL + `
+	query := catalogProjection(filters.Cards, offerSeller) + relation + " listing" + whereSQL + `
 order by ` + orderSQL + `
 limit ` + limitPlaceholder + ` offset ` + offsetPlaceholder + `;`
 	return query, append(rowArgs, filters.Limit, filters.Offset)
@@ -74,8 +78,11 @@ func buildWhere(filters Filters) (string, []any) {
 	if codeClause := buildProductCodesClause(&args, filters.ProductCodes); codeClause != "" {
 		clauses = append(clauses, codeClause)
 	}
-	if strings.EqualFold(strings.TrimSpace(filters.PriceMovement), "decreased") {
-		clauses = append(clauses, "(price_movement = 'decreased' or latest_price < list_price_with_vat)")
+	switch strings.ToLower(strings.TrimSpace(filters.PriceMovement)) {
+	case "low_30d":
+		clauses = append(clauses, lowPriceCondition)
+	case "decreased":
+		clauses = append(clauses, discountRatio+" >= 0.005")
 	}
 	if searchClause := buildSearchClause(&args, filters.Query); searchClause != "" {
 		clauses = append(clauses, searchClause)
@@ -169,6 +176,12 @@ func catalogOrderSQL(sort string) string {
 	const tieBreak = "product_name asc, product_name_normalized asc"
 	const currencies = "latest_price is null, (currency_code = 'CZK') desc nulls last, currency_code collate \"C\" asc nulls last, "
 	switch sort {
+	case "recommended":
+		return recommendedOrder + tieBreak
+	case "discount":
+		return discountRatio + " desc nulls last, " + recommendedOrder + tieBreak
+	case "newest":
+		return firstObservationOrder + recommendedOrder + tieBreak
 	case "price_asc":
 		return currencies + "latest_price asc nulls last, " + tieBreak
 	case "price_desc":

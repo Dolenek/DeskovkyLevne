@@ -16,7 +16,7 @@
   A stored generated column supplies the [normalized suggestion title](../domain/product-model.md#search-and-filtering-semantics).
 - `catalog_slug_seller_state`: one row per `slug + seller`, includes per-seller history points and seller-level facts.
 - `catalog_daily_price_history`: seller-day price checks used by product detail
-  history charts.
+  history charts, 30-day lows and first tracked dates.
 - `canonical_products` and `canonical_product_aliases`: reviewed product identity
   overrides used to resolve known cross-seller or renamed duplicate slugs.
 - `canonical_product_alias_candidates`: review queue for suggested aliases; rows
@@ -96,6 +96,7 @@ checks and rollback. See [Continuous Deployment](../operations/continuous-deploy
 
 ## Catalog Navigation and Ordering
 The frontend serializes filters, sort and page into the catalog URL and restores
-scroll positions from browser history. The API applies validated price ordering
-before pagination and isolates cache entries by sort. See
+scroll positions from browser history. The API applies catalog filters and ordering
+before pagination and isolates cache entries by sort and projection. The
+homepage uses the same card queries and ordering as the linked catalog. See
 [Frontend Runtime](../frontend/runtime.md) and [HTTP API](../api/http-api.md).

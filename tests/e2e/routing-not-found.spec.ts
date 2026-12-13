@@ -25,25 +25,25 @@ test("root renders landing page and catalog lives at deskove-hry", async ({ page
   await mockSearchPageApi(page);
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Jak to funguje" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Objevte nové deskové hry" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Srovnávač cen deskových her" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Nově přidané hry" })).toBeVisible();
   await expect(page.getByRole("banner").getByRole("link", { name: "Katalog" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Kontakt" })).toHaveCount(0);
   await expect(page.getByText((12_345).toLocaleString("cs-CZ"))).toBeVisible();
-  const landingSearch = page.getByPlaceholder("Zadejte název deskové hry...");
+  const landingSearch = page.getByPlaceholder("Zadejte název hry...");
   await landingSearch.fill("alpha");
   await page.keyboard.press("Escape");
-  await page.locator("main").getByRole("button", { name: "Vyhledat" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Vyhledat" }).click();
   await expect(page).toHaveURL(/\/deskove-hry\?q=alpha$/);
   await page.goBack();
 
   await page.getByRole("button", { name: "English" }).click();
-  await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Discover new board games" })).toBeVisible();
-  await expect(page.getByPlaceholder("Type a board game name...")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Board game price comparison" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New to the catalog" })).toBeVisible();
+  await expect(page.getByPlaceholder("Type a product name...")).toBeVisible();
 
   await page.goto("/deskove-hry");
-  await expect(page.getByText(/Showing/)).toBeVisible();
+  await expect(page.getByText(/Board games \(1\)/)).toBeVisible();
   await expect(page.getByRole("banner").getByRole("link", { name: "Catalog" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Sort by" })).toBeVisible();
 });

@@ -1,3 +1,4 @@
+import { gameDescription, usefulCategories } from "../productPresentation";
 import type { ProductSeries } from "../../types/product";
 import type { ProductDraft, SellerDraft } from "./types";
 
@@ -71,7 +72,7 @@ const resolveProductPresentation = (sellers: ProductSeries["sellers"]) => {
     sellers.find((seller) => seller.heroImage)?.heroImage ??
     null;
   const shortDescription =
-    sellers.find((seller) => seller.shortDescription)?.shortDescription ??
+    sellers.map(seller => gameDescription(seller.shortDescription)).find(Boolean) ??
     null;
   return { heroImage, shortDescription };
 };
@@ -98,7 +99,7 @@ export const finalizeProductDraft = (
     availabilityLabel: primarySeller.availabilityLabel ?? null,
     galleryImages: mergeGalleryImages(sellers),
     supplementaryParameters: primarySeller.supplementaryParameters,
-    categoryTags: mergeCategoryTags(sellers),
+    categoryTags: usefulCategories(mergeCategoryTags(sellers)),
     points: primarySeller.points,
     latestPrice: primarySeller.latestPrice,
     firstPrice: primarySeller.firstPrice,

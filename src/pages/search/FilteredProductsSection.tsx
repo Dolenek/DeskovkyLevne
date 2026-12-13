@@ -7,8 +7,8 @@ import type { ActiveFilterChip } from "../../types/filters";
 import type { ProductSeries } from "../../types/product";
 import { CatalogPagination } from "./CatalogPagination";
 import { ActiveFilters } from "./ActiveFilters";
+import { CATALOG_PAGE_SIZE } from "../../routing/catalogState";
 
-export const FILTERED_PAGE_SIZE = 10;
 export interface FilteredProductsSectionProps {
   query?: string;
   series: ProductSeries[];
@@ -28,12 +28,12 @@ export interface FilteredProductsSectionProps {
 
 const CatalogResults = (props: FilteredProductsSectionProps) => {
   const { loading, error, reload, t, total, query, series, locale, onNavigateToSeries } = props;
-  if (loading) return <CatalogSkeleton itemCount={FILTERED_PAGE_SIZE} />;
+  if (loading) return <CatalogSkeleton itemCount={CATALOG_PAGE_SIZE} />;
   if (error) return <ErrorState message={t("errorTitle")} retryLabel={t("retry")} onRetry={reload} />;
   if (total === 0)
     return <EmptyState message={query ? t("searchNoResults", { term: query }) : t("filteredResultsEmpty")} />;
   return (
-    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
       {series.map((entry) => (
         <ProductTile
           key={entry.slug}
@@ -49,7 +49,8 @@ const CatalogResults = (props: FilteredProductsSectionProps) => {
 
 export const FilteredProductsSection = (props: FilteredProductsSectionProps) => {
   const { total, loading, error, page, activeFilterChips, onRemoveFilter, onResetFilters, t, locale } = props;
-  const count = Math.max(1, Math.ceil(total / FILTERED_PAGE_SIZE));
+  const Heading = props.query ? "h2" : "h1";
+  const count = Math.max(1, Math.ceil(total / CATALOG_PAGE_SIZE));
   const { sectionRef, changePage } = useCatalogPaginationScroll(props, count);
   return (
     <section
@@ -59,13 +60,11 @@ export const FilteredProductsSection = (props: FilteredProductsSectionProps) => 
     >
       <ActiveFilters chips={activeFilterChips} onRemove={onRemoveFilter} onReset={onResetFilters} t={t} />
       {!loading && !error ? (
-        <h2 aria-live="polite" className="text-xl font-extrabold">
-          {t("filteredResultsShowing", {
-            from: total ? (page - 1) * FILTERED_PAGE_SIZE + 1 : 0,
-            to: Math.min(page * FILTERED_PAGE_SIZE, total),
+        <Heading aria-live="polite" className="text-xl font-semibold">
+          {t(props.query ? "catalogMatches" : "catalogTitle", {
             total: total.toLocaleString(locale === "cs" ? "cs-CZ" : "en-US"),
           })}
-        </h2>
+        </Heading>
       ) : null}
       <CatalogResults {...props} />
       {!loading && !error ? (

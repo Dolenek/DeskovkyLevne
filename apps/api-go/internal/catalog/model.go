@@ -28,6 +28,7 @@ type Row struct {
 }
 
 type Filters struct {
+	Cards          bool
 	Sort           string
 	Availability   string
 	MinPrice       *float64
@@ -65,6 +66,7 @@ type Overview struct {
 }
 
 type SuggestionRow struct {
+	Language              *string  `json:"language,omitempty"`
 	ProductCode           *string  `json:"product_code"`
 	ProductName           *string  `json:"product_name"`
 	ProductNameNormalized *string  `json:"product_name_normalized"`

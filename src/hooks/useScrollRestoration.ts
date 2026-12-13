@@ -11,7 +11,7 @@ export const useScrollRestoration = (navigationKey: number) => {
     const position = Math.max(0, Number(window.history.state?.scrollY) || 0);
     let restored = false;
     const restore = () => {
-      if (restored || document.querySelector('[aria-busy="true"]')) return;
+      if (restored || (position > 0 && document.querySelector('[aria-busy="true"]'))) return;
       if (document.documentElement.scrollHeight - window.innerHeight < position) return;
       window.scrollTo({ top: position, behavior: "instant" });
       restored = true;

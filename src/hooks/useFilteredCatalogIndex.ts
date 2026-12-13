@@ -24,7 +24,7 @@ interface UseFilteredCatalogIndexOptions {
 const EMPTY_CATALOG: { series: ProductSeries[]; total: number } = { series: [], total: 0 };
 const normalizeFilters = <T extends string>(filters: T[]) => filters.filter(Boolean).sort();
 const catalogRequestKey = (options: UseFilteredCatalogIndexOptions) => JSON.stringify({
-  query: options.query ?? "", sort: options.sort ?? "name",
+  query: options.query ?? "", sort: options.sort ?? "recommended",
   availabilityFilter: options.availabilityFilter,
   priceRange: { min: options.priceRange.min, max: options.priceRange.max },
   priceMovementFilter: options.priceMovementFilter,

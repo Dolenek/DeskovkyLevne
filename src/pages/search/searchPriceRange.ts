@@ -30,3 +30,16 @@ export const toPriceFilterStrings = (range: NormalizedPriceRange) => ({
   min: range.min === null ? "" : String(range.min),
   max: range.max === null ? "" : String(range.max),
 });
+
+// Reserve 80% of a wide slider for the first 5,000 Kč without excluding expensive games.
+export const priceScale = (min: number, max: number) => {
+  const split = min + 5000;
+  const end = Math.min(max, split + 1250);
+  const ratio = max > end ? (max - split) / (end - split) : 1;
+  const position = (price: number) =>
+    price <= split ? price : Math.round(split + (price - split) / ratio);
+  const price = (position: number) =>
+    position <= split ? position : Math.round(split + (position - split) * ratio);
+  const percent = (value: number) => 100 * (position(value) - min) / (end - min);
+  return { end, position, price, percent };
+};

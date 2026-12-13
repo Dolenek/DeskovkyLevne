@@ -1,195 +1,62 @@
-import { useCallback, useMemo, useRef } from "react";
-import { SearchForm } from "../../components/SearchForm";
-import { buildCatalogSearchPath } from "../../routing/catalogSearch";
-import { AppHeader } from "../../components/AppHeader";
-import { ProductSearchOverlay } from "../../components/ProductSearchOverlay";
+import { SearchHeader } from "../../components/SearchHeader";
 import { Seo } from "../../components/Seo";
 import { AppFooter } from "../../components/ui/AppFooter";
-import { Icon } from "../../components/ui/Icon";
 import { useCatalogOverview } from "../../hooks/useCatalogOverview";
-import { useAsyncResource } from "../../hooks/useAsyncResource";
-import { fetchFeaturedProducts } from "../../services/api/featuredApi";
-import type { ProductSeries } from "../../types/product";
-import { useSearchHotkey } from "../../hooks/useSearchHotkey";
-import { useSearchOverlayState } from "../../hooks/useSearchOverlayState";
 import { useTranslation } from "../../hooks/useTranslation";
+import { buildProductDetailPath } from "../../routing/routes";
 import { buildAbsoluteUrl } from "../../utils/urls";
 import { LANDING_SEO_COPY } from "../../utils/seoContent";
-import { FeaturedProducts, HeroPreview, HowItWorks, StatPill } from "./LandingSections";
-import { buildLandingCopy, toAppLocaleTag } from "./landingUtils";
+import { CategoryLinks } from "../search/CatalogToolbar";
+import { GameCollection } from "./LandingSections";
+import { useCollections, type CollectionState } from "./landingUtils";
 
 interface LandingPageProps {
-  variant: "levne" | "deskove";
   onNavigateToProduct: (slug: string) => void;
   onNavigateHome: () => void;
   onNavigatePath: (path: string) => void;
   activePath: string;
 }
 
-const OVERLAY_LIMIT = 60;
-const EMPTY_SELECTION: ProductSeries[] = [];
+const LandingSeo = ({ collections }: { collections: CollectionState[] }) => {
+  const { locale, t } = useTranslation();
+  const copy = LANDING_SEO_COPY[locale].levne;
+  const lists = collections.filter(section => section.value.length).map(section => ({
+    "@context": "https://schema.org", "@type": "ItemList", name: t(section.title),
+    itemListElement: section.value.map((series, index) => ({
+      "@type": "ListItem", position: index + 1, name: series.label,
+      url: buildAbsoluteUrl(buildProductDetailPath(series.slug)) ?? buildProductDetailPath(series.slug),
+    })),
+  }));
+  const page = {
+    "@context": "https://schema.org", "@type": "WebPage", name: copy.title,
+    description: copy.description, url: buildAbsoluteUrl("/") ?? "/", inLanguage: locale,
+  };
+  return <Seo {...copy} path="/" locale={locale} structuredData={[page, ...lists]} />;
+};
 
-export const LandingPage = ({
-  variant,
-  onNavigateToProduct,
-  onNavigateHome,
-  onNavigatePath,
-  activePath,
-}: LandingPageProps) => {
+export const LandingPage = (props: LandingPageProps) => {
   const { t, locale } = useTranslation();
-  const seoCopy = LANDING_SEO_COPY[locale][variant];
-  const copy = buildLandingCopy(variant, t);
-  const localeTag = toAppLocaleTag(locale);
-  const landingPath = variant === "levne" ? "/" : "/deskove-hry";
-  const searchState = useSearchOverlayState(OVERLAY_LIMIT);
-  const { setSearchActive } = searchState;
-  const submitSearch = () => onNavigatePath(buildCatalogSearchPath(searchState.searchValue));
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const activateHeaderSearch = useCallback(() => {
-    setSearchActive(true);
-  }, [setSearchActive]);
-
-  useSearchHotkey({
-    inputRef: searchInputRef,
-    onActivate: activateHeaderSearch,
-  });
-  const catalogOverview = useCatalogOverview();
-  const {
-    value: featured, loading: landingCatalogLoading,
-    error: landingCatalogError, reload: reloadLandingCatalog,
-  } = useAsyncResource(fetchFeaturedProducts, EMPTY_SELECTION);
-  const heroProduct = featured.length > 1 ? featured[0] : null;
-  const randomFeaturedSeries = useMemo(
-    () => featured.slice(heroProduct ? 1 : 0, heroProduct ? 5 : 4),
-    [featured, heroProduct],
-  );
-  const trackedGameCount =
-    catalogOverview && Number.isFinite(catalogOverview.total)
-      ? catalogOverview.total.toLocaleString(localeTag)
-      : "—";
-  const structuredData = useMemo(() => {
-    const items = randomFeaturedSeries.map((series, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      name: series.label,
-      url:
-        buildAbsoluteUrl(`/deskove-hry/${encodeURIComponent(series.slug)}`) ?? `/deskove-hry/${series.slug}`,
-    }));
-    return [
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        name: seoCopy.title,
-        description: seoCopy.description,
-        url: buildAbsoluteUrl(landingPath) ?? landingPath,
-        inLanguage: locale === "en" ? "en" : "cs",
-      },
-      { "@context": "https://schema.org", "@type": "ItemList", itemListElement: items },
-    ];
-  }, [landingPath, locale, randomFeaturedSeries, seoCopy.description, seoCopy.title]);
-
+  const total = useCatalogOverview()?.total;
+  const collections = useCollections();
   return (
     <div className="min-h-screen bg-background text-navy">
-      <Seo
-        title={seoCopy.title}
-        description={seoCopy.description}
-        path={landingPath}
-        locale={locale}
-        keywords={seoCopy.keywords}
-        structuredData={structuredData}
-      />
-      <AppHeader
-        onSearchSubmit={submitSearch}
-        searchValue={searchState.searchValue}
-        onSearchChange={(value) => {
-          searchState.setSearchValue(value);
-          searchState.setSearchActive(Boolean(value.trim()));
-        }}
-        onSearchFocus={activateHeaderSearch}
-        searchInputRef={searchInputRef}
-        onLogoClick={onNavigateHome}
-        onNavigatePath={onNavigatePath}
-        activePath={activePath}
-        t={t}
-      />
-      <ProductSearchOverlay
-        visible={searchState.overlayVisible}
-        loading={searchState.loading}
-        error={searchState.error}
-        results={searchState.overlayResults}
-        query={searchState.debouncedQuery}
-        locale={locale}
-        t={t}
-        onRetry={searchState.reload}
-        onSelect={(series) => {
-          searchState.setSearchActive(false);
-          onNavigateToProduct(series.slug);
-        }}
-        onClose={() => searchState.setSearchActive(false)}
-      />
-      <main className="px-4 pb-12 pt-8 sm:px-6 lg:px-10">
-        <div className="mx-auto flex max-w-7xl flex-col gap-12">
-          <section className="grid items-center gap-10 lg:grid-cols-[1fr_0.95fr]">
-            <div>
-              <h1 className="max-w-3xl text-4xl font-black leading-tight text-navy sm:text-5xl">
-                {copy.heading}
-              </h1>
-              <p className="mt-6 max-w-2xl text-lg leading-8 text-muted">{copy.subheading}</p>
-              <SearchForm
-                onSearchSubmit={submitSearch}
-                className="relative focus-within:z-50 mt-8 flex max-w-2xl rounded-lg border border-line bg-white p-2 shadow-lg"
-              >
-                <Icon name="search" className="ml-3 mt-3 h-5 w-5 text-muted" />
-                <input
-                  maxLength={120}
-                  aria-label={t("searchLabel")}
-                  value={searchState.searchValue}
-                  onChange={(event) => {
-                    searchState.setSearchValue(event.target.value);
-                    searchState.setSearchActive(true);
-                  }}
-                  onFocus={() => searchState.setSearchActive(true)}
-                  placeholder={t("landingSearchPlaceholder")}
-                  className="min-w-0 flex-1 px-3 py-3 text-sm font-semibold outline-hidden placeholder:text-muted"
-                />
-                <button
-                  type="submit"
-                  className="rounded-lg bg-primary px-5 py-3 text-sm font-extrabold text-white"
-                >
-                  {t("searchButton")}
-                </button>
-              </SearchForm>
-              <div className="mt-8 grid gap-5 sm:grid-cols-3">
-                <StatPill icon="spark" value={trackedGameCount} label={t("landingTrackedGames")} />
-                <StatPill
-                  icon="store"
-                  value={t("landingComparisonValue")}
-                  label={t("landingComparisonLabel")}
-                />
-                <StatPill icon="barChart" value={t("landingHistoryValue")} label={t("landingHistoryLabel")} />
-              </div>
+      <LandingSeo collections={collections} />
+      <SearchHeader {...props} />
+      <main className="px-4 pb-12 sm:px-6 lg:px-10">
+        <div className="mx-auto max-w-7xl">
+          <CategoryLinks t={t} onNavigatePath={props.onNavigatePath} />
+          <div className="flex flex-col gap-6 sm:gap-9">
+            <div className="mt-5 flex flex-wrap items-baseline gap-x-5 gap-y-1">
+              <h1 className="text-2xl font-bold sm:text-3xl">{t("landingHeading")}</h1>
+              {total !== undefined && Number.isFinite(total) && (
+                <p className="text-sm text-muted">{t("landingCount", { count: total.toLocaleString(locale) })}</p>
+              )}
             </div>
-            <HeroPreview
-              series={heroProduct}
-              loading={landingCatalogLoading}
-              locale={locale}
-              t={t}
-              onNavigate={onNavigateToProduct}
-            />
-          </section>
-
-          <HowItWorks t={t} />
-          <FeaturedProducts
-            title={copy.featuredTitle}
-            series={randomFeaturedSeries}
-            loading={landingCatalogLoading}
-            error={landingCatalogError}
-            onRetry={reloadLandingCatalog}
-            locale={locale}
-            t={t}
-            onNavigate={onNavigateToProduct}
-            onShowAll={() => onNavigatePath("/deskove-hry")}
-          />
+            {collections.map(collection => <GameCollection key={collection.title} collection={collection}
+              onNavigate={props.onNavigateToProduct} onNavigatePath={props.onNavigatePath} />)}
+            {collections.every(section => !section.loading && !section.error && !section.value.length) &&
+              <p>{t("emptyState")} <a className="underline" href="/deskove-hry">{t("navCatalog")}</a></p>}
+          </div>
         </div>
       </main>
       <AppFooter />

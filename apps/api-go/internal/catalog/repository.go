@@ -33,7 +33,7 @@ func NewRepository(db *pgxpool.Pool, options ...RepositoryOptions) *Repository {
 }
 
 func (r *Repository) Fetch(ctx context.Context, filters Filters) ([]Row, int64, error) {
-	whereSQL, args := buildWhere(filters)
+	whereSQL, args := r.catalogWhere(filters)
 	rowsSQL, rowArgs := buildRowsQuery(r.summaryRelation, whereSQL, args, filters)
 	rows, err := r.db.Query(ctx, rowsSQL, rowArgs...)
 	if err != nil {
@@ -46,7 +46,7 @@ func (r *Repository) Fetch(ctx context.Context, filters Filters) ([]Row, int64, 
 		return nil, 0, err
 	}
 	if len(results) == 0 && filters.Offset > 0 {
-		countSQL := "select count(*) from " + r.summaryRelation + whereSQL
+		countSQL := "select count(*) from " + r.summaryRelation + " listing" + whereSQL
 		if err := r.db.QueryRow(ctx, countSQL, args...).Scan(&total); err != nil {
 			return nil, 0, err
 		}
@@ -72,7 +72,7 @@ func (r *Repository) Search(
 		Limit:        limit,
 		Offset:       0,
 	}
-	whereSQL, args := buildWhere(filters)
+	whereSQL, args := r.catalogWhere(filters)
 	querySQL, queryArgs := buildSearchQuery(
 		r.summaryRelation,
 		whereSQL,
@@ -92,7 +92,7 @@ func (r *Repository) FetchPriceRange(
 	ctx context.Context,
 	filters PriceRangeFilters,
 ) (PriceRange, error) {
-	whereSQL, args := buildWhere(Filters{
+	whereSQL, args := r.catalogWhere(Filters{
 		Availability:   filters.Availability,
 		Categories:     filters.Categories,
 		PlayerRanges:   filters.PlayerRanges,
@@ -105,7 +105,7 @@ func (r *Repository) FetchPriceRange(
 select
   min(latest_price) filter (where currency_code = 'CZK')::double precision,
   max(latest_price) filter (where currency_code = 'CZK')::double precision
-from ` + r.summaryRelation + whereSQL + `;`
+from ` + r.summaryRelation + " listing" + whereSQL + `;`
 
 	var bounds PriceRange
 	if err := r.db.QueryRow(ctx, query, args...).Scan(

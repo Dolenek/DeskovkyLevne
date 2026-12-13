@@ -14,6 +14,7 @@ import {
   extractCategoryTags,
   normalizeSupplementaryParameters,
 } from "./supplementary";
+import { withCatalogFacts } from "./productFacts";
 import { sanitizeExternalHttpsUrl, sanitizeImageUrl } from "./urls";
 
 const toPointArray = (
@@ -137,6 +138,7 @@ export const buildSeriesFromCatalogIndexRow = (
 
   return {
     slug,
+    language: typeof row.metadata?.gameLanguage === "string" ? row.metadata.gameLanguage : undefined,
     primaryProductCode: sellerEntry.productCode ?? null,
     label,
     currency: sellerEntry.currency,
@@ -146,7 +148,7 @@ export const buildSeriesFromCatalogIndexRow = (
     availabilityLabel: sellerEntry.availabilityLabel,
     shortDescription: sellerEntry.shortDescription,
     galleryImages: sellerEntry.galleryImages,
-    supplementaryParameters: sellerEntry.supplementaryParameters,
+    supplementaryParameters: withCatalogFacts(normalizedSupplementary, row.metadata),
     categoryTags,
     points,
     latestPrice: sellerEntry.latestPrice,
@@ -163,6 +165,7 @@ export const buildSearchResultFromCatalogRow = (
   row: CatalogSearchRow
 ): ProductSearchResult => ({
   slug: resolveCatalogSlug(row),
+  language: row.language,
   label:
     row.product_name?.trim() || row.product_code?.trim() || "Neznámý produkt",
   primaryProductCode: row.product_code ?? null,

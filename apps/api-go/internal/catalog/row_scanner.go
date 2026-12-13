@@ -66,6 +66,7 @@ func scanSuggestionRow(rows pgxRows, row *SuggestionRow) error {
 		&row.GalleryImageURLs,
 		&row.SellerCount,
 		&row.CategoryTags,
+		&row.Language,
 	)
 }
 

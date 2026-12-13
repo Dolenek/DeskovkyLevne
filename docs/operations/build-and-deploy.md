@@ -42,8 +42,8 @@ jobs. The canonical catalog query requires `offer_seller`. Apply both catalog
 source and suggestion-title migrations below before the API. Adding the stored
 column rewrites and locks the slug table. Use a maintenance window, then
 [rebuild catalog state](data-refresh.md#catalog-source-cutover). Deploy the API
-before or together with the frontend, which uses the
-[featured endpoint](../api/http-api.md#get-apiv1catalogfeatured).
+before or together with the frontend. The homepage and catalog require the
+[card projection, sorts and 30-day filter](../api/http-api.md#get-apiv1catalog).
 Rotate `API_CACHE_NAMESPACE` on cutover or allow existing cached responses
 to expire before comparing catalog and detail prices.
 

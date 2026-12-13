@@ -23,7 +23,6 @@ const RouteContent = ({ route, path, navigate, navigationKey }: RouteNavigation 
   if (route.kind === "home" || route.kind === "landing-levne") {
     return (
       <LandingPage
-        variant="levne"
         onNavigateToProduct={(slug) => navigate(buildProductDetailPath(slug))}
         onNavigateHome={() => navigate("/")}
         onNavigatePath={navigate}

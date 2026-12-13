@@ -20,7 +20,7 @@ describe("shareable catalog selection", () => {
     );
     expect(selection).toMatchObject({
       pricePage: 1,
-      sort: "name",
+      sort: "recommended",
       categoryFilters: ["rodinna"],
       priceFilter: { min: "100", max: "500" },
     });

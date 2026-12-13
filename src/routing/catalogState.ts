@@ -10,6 +10,8 @@ import type {
 import { buildCatalogSearchPath } from "./catalogSearch";
 import { buildNormalizedPriceRange, toPriceFilterStrings } from "../pages/search/searchPriceRange";
 
+export const CATALOG_PAGE_SIZE = 24;
+
 export interface CatalogSelection {
   availabilityFilter: AvailabilityFilter;
   categoryFilters: CategoryFilter[];
@@ -37,17 +39,17 @@ export const readCatalogSelection = (search: string): CatalogSelection => {
       "rodinna",
       "fantasy",
       "kooperativni",
-      "ekonomicka",
+      "ekonomicka", "party", "detske",
     ]),
     playerRangeFilters: enumValues(params, "players", ["1-2", "2-4", "4-plus"]),
     playtimeRangeFilters: enumValues(params, "playtime", ["under-30", "30-60", "60-plus"]),
     ageRatingFilters: enumValues(params, "age", ["6", "8", "10", "12"]),
-    priceMovementFilter: enumValues(params, "price_movement", ["decreased"])[0] ?? null,
+    priceMovementFilter: enumValues(params, "price_movement", ["decreased", "low_30d"])[0] ?? null,
     priceFilter: toPriceFilterStrings(
       buildNormalizedPriceRange(params.get("min_price") ?? "", params.get("max_price") ?? ""),
     ),
-    pricePage: Number.isInteger(page) ? Math.max(1, Math.min(page, 100001)) : 1,
-    sort: enumValues(params, "sort", ["name", "price_asc", "price_desc"])[0] ?? "name",
+    pricePage: Number.isInteger(page) ? Math.max(1, Math.min(page, Math.floor(1_000_000 / CATALOG_PAGE_SIZE) + 1)) : 1,
+    sort: enumValues(params, "sort", ["recommended", "name", "price_asc", "price_desc", "discount", "newest"])[0] ?? "recommended",
   };
 };
 
@@ -64,7 +66,7 @@ export const buildCatalogStatePath = (query: string, selection: CatalogSelection
     min_price: price.min,
     max_price: price.max,
     page: selection.pricePage > 1 ? selection.pricePage : null,
-    sort: selection.sort === "name" ? "" : selection.sort,
+    sort: selection.sort === "recommended" ? "" : selection.sort,
   };
   Object.entries(entries).forEach(([key, value]) => {
     if (value !== null && value !== "") url.searchParams.set(key, String(value));

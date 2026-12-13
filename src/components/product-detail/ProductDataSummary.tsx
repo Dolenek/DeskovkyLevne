@@ -16,8 +16,8 @@ export const ProductDataSummary = ({
 }) => {
   const latest = latestOfferCheck(product);
   return (
-    <article className="rounded-lg border border-line bg-white p-6 shadow-sm">
-      <h2 className="text-xl font-extrabold">{t("detailPriceCoverage")}</h2>
+    <article className="min-w-0 border-t border-line pt-5">
+      <h2 className="text-xl font-semibold">{t("detailPriceCoverage")}</h2>
       <p className="mt-4 font-bold">{formatSellerCount(product.sellers.length, locale)}</p>
       <p className="mt-2 text-sm text-muted">
         {t("detailPricedOffers", { count: currentOffers(product).length })}

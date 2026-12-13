@@ -6,6 +6,8 @@ const STATIC_FILTER_OPTIONS: FilterOptionsResponse = {
   categories: [
     { value: "strategicka", label: "Strategická" },
     { value: "rodinna", label: "Rodinná" },
+    { value: "party", label: "Párty" },
+    { value: "detske", label: "Pro děti" },
     { value: "fantasy", label: "Fantasy" },
     { value: "kooperativni", label: "Kooperativní" },
     { value: "ekonomicka", label: "Ekonomická" },

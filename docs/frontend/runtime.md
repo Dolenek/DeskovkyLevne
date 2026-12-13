@@ -47,7 +47,7 @@ SEO canonical link with the resolved canonical slug.
   slug clears the previous product before canonical URL reconciliation.
 - Core API usage:
   - Catalog/filter: `/api/v1/catalog`
-  - Homepage selection: `/api/v1/catalog/featured`
+  - Homepage collections and catalog grid: `/api/v1/catalog?view=cards`
   - Search suggestions: `/api/v1/search/suggest`
   - Compact product detail and seller-day history: `/api/v1/products/:slug`
   - Filter options metadata: `/api/v1/meta/filter-options`
@@ -63,7 +63,7 @@ SEO canonical link with the resolved canonical slug.
 
 ## Key UI Behaviors
 - Frontend uses a light DeskovkyLevně brand system: navy text, white surfaces,
-  green primary CTAs, orange promotional CTAs, subtle borders, and shared
+  green prices and primary actions, orange discount badges, subtle borders, and shared
   header/footer components.
 - Tailwind 4 compiles styles through `@tailwindcss/vite`. `src/index.css`
   explicitly scans `src/` and `index.html`; the separate scraper tree is excluded.
@@ -76,7 +76,7 @@ SEO canonical link with the resolved canonical slug.
   cover generated styling, forced-color focus, and mobile layouts.
 - Shared UI iconography uses `lucide-react` through the local `Icon`
   component so feature components do not import icon packages directly.
-- Landing hero, product cards, and product galleries use API images.
+- Product cards and galleries use API images.
 - API-backed catalog, search overlay, landing product blocks, and product
   detail use skeleton loading states. Product images keep a skeleton placeholder
   until each image load either succeeds or fails.
@@ -95,26 +95,25 @@ SEO canonical link with the resolved canonical slug.
   dynamically renders the number of rows that fit in the viewport minus one.
 - Frontend search strips diacritics, treats punctuation and special characters
   as spaces, lowercases the query, and sends a compact token string to the API.
-- Catalog has one search field in the shared header, a sort selector, horizontally
-  scrollable mobile category chips, a sticky desktop filter sidebar, and a mobile
-  filter drawer. Only mobile displays the drawer button. The drawer locks body
+- Catalog has one search field in the shared header, a sort selector, wrapping
+  category shortcuts, a desktop sidebar that scrolls with the page, and a
+  mobile filter drawer. Only mobile displays the drawer button. The drawer locks body
   scrolling, traps focus, closes with Escape, restores trigger focus, and has a
   fixed results button displaying the current count when loaded.
 - Active filter chips remove individual filters. Clearing filters preserves the
   query and sort. Pagination uses a moving five-page window and scrolls to the
   new results; there is no separate load-more control.
-- Catalog sorting uses API `sort=name|price_asc|price_desc` across the whole result
-  set before pagination. Price order groups offers by currency, CZK first.
+- Catalog sorting defaults to recommended. Name, newest, discount and price
+  options use [server ordering](../api/http-api.md#get-apiv1catalog) before pagination. Price order groups offers by currency, CZK first.
   Missing prices sort last in both price directions. The numeric price filter
   only includes CZK offers. No slider is shown without a usable range.
-- Header and landing hero search forms submit with Enter or their
-  search button. Typing only updates suggestions; the grid uses the submitted
-  query. Submission does not wait for the suggestion debounce.
+- Enter and the search button submit the shared header form. Typing only
+  updates suggestions. The grid uses the submitted query. Submission does not wait for the suggestion debounce.
 - Each submission resets filters and pagination, even for the same query.
   Catalog starts without price bounds. Applying or resetting filters and
   changing pages preserves the submitted query.
 - Search results use `/api/v1/catalog?q=...`, its exact total, selected server-side
-  ordering with stable name/slug tie-breaks, and ten items per page. They are not limited to suggestion candidates.
+  ordering with stable name/slug tie-breaks, and 24 items per page. They are not limited to suggestion candidates.
   The heading displays the submitted query; no matches show a query-specific
   empty state. Active filters can be reset from an empty result.
 - Search fields and URL queries are capped at 120 characters. The URL and
@@ -129,15 +128,17 @@ SEO canonical link with the resolved canonical slug.
   the API, including product names, category tags, seller names, supplementary
   parameters, and `short_description`, is rendered as source data and is not
   translated in the browser.
-- Landing pages use [featured products](../api/http-api.md#get-apiv1catalogfeatured)
-  for a desktop hero and up to four distinct cards. A single result appears
-  as a card. The tracked-games metric reads `/api/v1/catalog/overview` and shows
-  the total canonical slug count. The available subset remains API-only and is
-  not displayed on the landing page.
+- Home and its alias show category links, a short heading and the total canonical
+  slug count from `/api/v1/catalog/overview` when known. Three independent
+  in-stock collections show discounts, 30-day lows and newly tracked games.
+  Each displays up to five cards on desktop or four below the desktop breakpoint.
+  Empty sections are omitted. Each section links to its filtered catalog. See [eligibility](../domain/product-model.md#search-and-filtering-semantics).
 - Filtered catalog sends price range, availability, discounted state, player-count buckets, playtime buckets, age buckets, and canonical category slugs to the API for server-side filtering.
 - Manual price bounds are normalized to non-negative values before API calls.
   Reversed bounds are ordered from lower to higher, and the normalized values
-  are written back to both inputs when either input loses focus.
+  are written back to both inputs when either input loses focus. For spans over
+  6,250 CZK the first 5,000 CZK occupy 80% of the slider. Both inputs and the
+  slider retain access to the full price range.
 - Filter options and price bounds are fetched from metadata endpoints, not a full in-browser catalog preload.
 - Catalog, suggestions, landing product blocks, and product detail display a
   localized error with retry after API retries are exhausted. Failed requests
@@ -167,7 +168,9 @@ SEO canonical link with the resolved canonical slug.
 - Product detail expands the compact seller-nested API response for the existing
   product-series builder. API 404 responses render the not-found state.
 - When multiple [editions](../domain/product-model.md#language-editions) are
-  available the detail page renders language links to canonical slug routes.
+  available the detail page renders language links below the title. Unconfirmed
+  editions are explicitly labeled. Cards and suggestions show the projected
+  game language when available and keep separate slug links.
   Search, sitemap and static previews consume the same projected edition slugs.
 - Product detail keeps seller-level current/previous/first/list prices from the
   API authoritative while using daily history only for chart points. An
@@ -183,7 +186,8 @@ SEO canonical link with the resolved canonical slug.
   conversion.
 - Failed product details carry `noindex` and omit Product JSON-LD. A genuine
   API 404 remains a not-found state rather than an outage error.
-- Product detail offer CTA scrolls to the seller-offer section. Price-watch and
+- Product detail shows the in-stock count separately from the priced offer
+  count. Its single action scrolls to the seller-offer section. Price-watch and
   favorite actions are not rendered until backend support exists.
 - Seller-offer rows show seller, price, normalized availability, source check date,
   and an outbound shop link. Prices explicitly exclude shipping; shipping charges
@@ -205,12 +209,13 @@ SEO canonical link with the resolved canonical slug.
   offer retains its own check date.
 - Whole currency amounts omit zero decimal places. Product cards use locale-aware
   shop-count plurals, contained images, availability and unbroken discount badges.
-  Multi-shop cards label the starting price and link to offer comparison.
-  Suggestions
-  show source category labels instead of unexplained seller product codes.
+  Each card is one link. Multi-shop cards label the starting price. Players,
+  duration and age take priority over a category. The grid uses two columns on
+  phones. Discounts identify the reference price in the badge title and accessible text.
+- Suggestions and product summaries omit generic, duplicate or truncated category
+  labels. Unconfirmed availability omits misleading unit counts. The description
+  uses the first non-promotional seller text in presentation priority order.
 - Catalog navigation and language selection remain available on mobile and tablet.
-  Landing statistics show the API-backed tracked count and descriptive comparison/
-  history labels; no fixed shop count or daily refresh percentage is claimed.
 - Product galleries and prerendered previews use `shared/product-images.mjs`
   to deduplicate normalized URLs, keep the first width of each Xzone photo
   and skip `blank.gif` and `150x150` assets.

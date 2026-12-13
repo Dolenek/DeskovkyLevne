@@ -20,12 +20,12 @@ const (
 	maxProductCodeSize = 120
 )
 
-var supportedCategories = stringSet("strategicka", "rodinna", "fantasy", "kooperativni", "ekonomicka")
+var supportedCategories = stringSet("strategicka", "rodinna", "fantasy", "kooperativni", "ekonomicka", "party", "detske")
 var supportedAvailabilities = stringSet("available", "preorder")
 var supportedPlayerRanges = stringSet("1-2", "2-4", "4-plus")
 var supportedPlaytimeRanges = stringSet("under-30", "30-60", "60-plus")
 var supportedAgeRatings = stringSet("6", "8", "10", "12")
-var supportedPriceMovements = stringSet("decreased")
+var supportedPriceMovements = stringSet("decreased", "low_30d")
 
 type commonFilters struct {
 	availability   string
@@ -75,12 +75,17 @@ func parseCatalogFilters(
 	if err != nil {
 		return catalog.Filters{}, err
 	}
-	sortOrder, err := parseOptionalEnum(values.Get("sort"), "sort", stringSet("name", "price_asc", "price_desc"))
+	sortOrder, err := parseOptionalEnum(values.Get("sort"), "sort", stringSet("name", "price_asc", "price_desc", "recommended", "discount", "newest"))
 	if err != nil {
 		return catalog.Filters{}, err
 	}
 	filters := buildCatalogFilters(common, minPrice, maxPrice, limit, offset, randomSeed, query, productCodes)
 	filters.Sort = sortOrder
+	view, err := parseOptionalEnum(values.Get("view"), "view", stringSet("cards"))
+	if err != nil {
+		return catalog.Filters{}, err
+	}
+	filters.Cards = view == "cards"
 	return filters, nil
 }
 

@@ -40,7 +40,7 @@ export const SellerOfferRow = ({ seller, best, currency, locale, t }: OfferRowPr
             : t("detailStatsNoRecord")}
         </p>
       </div>
-      <div className="text-right text-lg font-extrabold text-primary md:text-left">
+      <div className="text-right text-lg font-semibold text-primary md:text-left">
         {formatPrice(seller.latestPrice, seller.currency ?? currency, locale)}
         {best ? <p className="text-xs font-semibold">{t("detailCheapestAvailable")}</p> : null}
       </div>

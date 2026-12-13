@@ -30,7 +30,7 @@ const StatsRow = ({ row, ...labels }: StatsLabels & { row: SellerStats }) => {
           {row.label}
         </span>
       </th>
-      <td className="text-right font-extrabold text-primary lg:px-4">
+      <td className="text-right font-semibold text-primary lg:px-4">
         <span className="sr-only lg:hidden">{t("detailStatsCurrent")} </span>{price(row.latestPrice)}
       </td>
       {[
@@ -63,7 +63,7 @@ export const ProductPriceStats = ({ model, ...labels }: StatsLabels & { model: P
   return (
     <div className="mt-6 border-t border-line pt-5">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-1">
-        <h3 className="text-lg font-extrabold text-navy">{t("detailPriceStatsHeading")}</h3>
+        <h3 className="text-lg font-semibold text-navy">{t("detailPriceStatsHeading")}</h3>
         <span className="text-sm font-semibold tabular-nums text-muted">{dateSpan(model)}</span>
       </div>
       <table className="block w-full text-sm tabular-nums text-navy lg:table" aria-label={t("detailPriceStatsHeading")}>

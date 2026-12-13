@@ -9,7 +9,7 @@ select
   product_code, product_name, product_name_normalized, product_name_search,
   currency_code, availability_label, latest_price::double precision,
   hero_image_url, coalesce(gallery_image_urls, '{}'::text[]),
-  %s as seller_count, coalesce(category_tags, '{}'::text[])
+  %s as seller_count, coalesce(category_tags, '{}'::text[]), metadata->>'gameLanguage'
 from %s catalog_summary
 cross join lateral (
   select %s as title, replace($%d, ' ', '-') as requested_slug
@@ -31,12 +31,18 @@ const legacySellerCount = `greatest(1, (
   where seller_state.product_name_normalized = catalog_summary.product_name_normalized
 ))`
 
+func normalizedTitle(relation string) string {
+	if relation == defaultSummaryRelation || relation == "catalog_slug_state" {
+		return "suggestion_title"
+	}
+	return "trim(regexp_replace(lower(public.unaccent(product_name)), '[^a-z0-9]+', ' ', 'g'))"
+}
+
 func buildSearchQuery(relation, whereSQL string, args []any, normalizedQuery string, limit int) (string, []any) {
 	count := legacySellerCount
-	title := "trim(regexp_replace(lower(public.unaccent(product_name)), '[^a-z0-9]+', ' ', 'g'))"
+	title := normalizedTitle(relation)
 	if relation == defaultSummaryRelation || relation == "catalog_slug_state" {
 		count = "coalesce(seller_count, 1)"
-		title = "suggestion_title"
 	}
 	position := len(args) + 1
 	query := fmt.Sprintf(suggestionSelect, count, relation, title, position, whereSQL, position, position, position+1)

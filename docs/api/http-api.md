@@ -47,11 +47,11 @@ Prices must be finite and non-negative, and `min_price` must not exceed
 Supported values:
 
 - `availability`: `available`, `preorder`
-- `categories`: `strategicka`, `rodinna`, `fantasy`, `kooperativni`, `ekonomicka`
+- `categories`: `strategicka`, `rodinna`, `fantasy`, `kooperativni`, `ekonomicka`, `party`, `detske`
 - `players`: `1-2`, `2-4`, `4-plus`
 - `playtime`: `under-30`, `30-60`, `60-plus`
 - `age`: `6`, `8`, `10`, `12`
-- `price_movement`: `decreased`
+- `price_movement`: `decreased` or `low_30d`. Both the catalog and its price range use the [same offer rules](../domain/product-model.md#search-and-filtering-semantics).
 
 ## Catalog
 
@@ -68,9 +68,22 @@ Query parameters:
 - `q`: token search against canonical search text and product code
 - `product_codes`: optional comma-separated allowlist, capped at 200 values
   and 120 characters per value; filtering happens before totals and pagination
-- `sort`: `name` (default), `price_asc`, or `price_desc`; unknown values return 400
+- `sort`: `name` (API default), `recommended`, `discount`, `newest`, `price_asc` or `price_desc`
+- `view=cards` selects a lightweight response. Omit it for the complete row.
 - `random_seed`: deterministic pseudo-random ordering for small selections; takes
   precedence over `sort`
+
+The card view keeps supplementary parameters, up to one gallery image and
+metadata for gameLanguage, minPlayers, maxPlayers, minPlaytime, maxPlaytime
+and minAge when present. Source URL, description, search index and first price
+are null and price_points is empty. The cache distinguishes both projections.
+
+Recommended order prioritizes exact title or slug and then title prefix when
+searching. Within each group, priced in-stock offers lead, followed by other
+priced offers and then missing prices. More sellers break ties before name
+and slug. Discount order ranks the selected offer by descending relative
+savings and newest order by descending first recorded price date for the slug.
+Both put missing values last and use recommendation order to break ties.
 
 Name ordering is stable by product name and canonical slug. Price ordering applies
 to the complete filtered result set. Both directions put CZK first, then other
@@ -136,7 +149,7 @@ Optional parameters:
 - `product_codes`: optional validated allowlist with the catalog limits
 
 Each row includes canonical slug, product name/code, current price, currency,
-availability, images, `seller_count`, and category tags.
+availability, images, `seller_count`, category tags and the optional projected game `language`.
 Before limiting results, SQL ranks exact normalized display names and exact
 slugs first, then language siblings of the requested slug, then title
 prefixes, then other matches including aliases. Within each group it prefers

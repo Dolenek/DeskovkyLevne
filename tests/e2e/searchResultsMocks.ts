@@ -1,7 +1,7 @@
 import type { Page, Route } from "playwright/test";
 import { baseCatalogRow, mockSearchPageApi, productDetailResponseFromRows } from "./apiMocks";
 
-export const searchCatalogRows = Array.from({ length: 75 }, (_, index) => ({
+export const searchCatalogRows = Array.from({ length: 175 }, (_, index) => ({
   ...baseCatalogRow,
   product_name: `Česká hra ${String(index + 1).padStart(2, "0")}`,
   product_name_normalized: `ceska-hra-${index + 1}`,
@@ -27,8 +27,9 @@ export const mockSearchResults = async (page: Page) => {
     const query = url.searchParams.get("q");
     const rows = query === "missing" ? [] : searchCatalogRows;
     const offset = Number(url.searchParams.get("offset") ?? 0);
+    const limit = Number(url.searchParams.get("limit"));
     await fulfillSearchJson(route, {
-      rows: rows.slice(offset, offset + 10), total: rows.length, limit: 10, offset,
+      rows: rows.slice(offset, offset + limit), total: rows.length, limit, offset,
     });
   });
   return requests;

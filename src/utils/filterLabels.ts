@@ -9,6 +9,8 @@ export type FilterOptionGroup =
 
 const FILTER_OPTION_KEYS: Record<FilterOptionGroup, Record<string, TranslationKey>> = {
   categories: {
+    party: "catalogChipParty",
+    detske: "catalogChipKids",
     strategicka: "filterCategoryStrategic",
     rodinna: "filterCategoryFamily",
     fantasy: "filterCategoryFantasy",
@@ -20,6 +22,7 @@ const FILTER_OPTION_KEYS: Record<FilterOptionGroup, Record<string, TranslationKe
     preorder: "availabilityPreorder",
   },
   price_movement: {
+    low_30d: "filterLowPrice",
     decreased: "filtersOnSale",
   },
   playtime_ranges: {

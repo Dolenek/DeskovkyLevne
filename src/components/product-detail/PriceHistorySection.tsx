@@ -57,7 +57,7 @@ interface HistoryRangeProps {
 
 const HistoryRange = ({ selectedRange, setSelectedRange, t }: HistoryRangeProps) => (
   <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <h2 className="text-2xl font-extrabold text-navy">{t("detailHistoryTitle")}</h2>
+    <h2 className="text-2xl font-semibold text-navy">{t("detailHistoryTitle")}</h2>
     <div
       className="inline-flex w-fit flex-wrap gap-1 rounded-lg border border-line bg-background p-1 text-xs font-bold text-muted"
       aria-label={t("detailHistoryRangeLabel")}
@@ -71,7 +71,7 @@ const HistoryRange = ({ selectedRange, setSelectedRange, t }: HistoryRangeProps)
             onClick={() => setSelectedRange(range)}
             aria-pressed={active}
             className={`rounded-md px-3 py-1.5 transition ${
-              active ? "bg-white text-primary shadow-sm" : "hover:bg-white hover:text-navy"
+              active ? "bg-white text-primary" : "hover:bg-white hover:text-navy"
             }`}
           >
             {range}
@@ -85,7 +85,7 @@ const HistoryRange = ({ selectedRange, setSelectedRange, t }: HistoryRangeProps)
 export const PriceHistorySection = ({ series, locale, priceLabel, dateLabel, t }: PriceHistorySectionProps) => {
   const { selectedRange, setSelectedRange, chartModel, toggleSeller } = useHistorySelection(series, locale);
   return (
-    <section className="min-w-0 rounded-lg border border-line bg-white p-3 shadow-sm sm:p-5">
+    <section className="min-w-0 rounded-lg border border-line bg-white p-3 sm:p-5">
       <HistoryRange selectedRange={selectedRange} setSelectedRange={setSelectedRange} t={t} />
       {!chartModel.data.length && <p className="py-4 text-muted">{t("detailTimelineEmpty")}</p>}
       <ProductChart

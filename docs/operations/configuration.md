@@ -85,7 +85,7 @@ also requires a matching `VITE_API_PROXY_TARGET`. See
   connections may supply `CF-Connecting-IP` or `X-Forwarded-For`)
 - `API_MAX_PAGE_SIZE` (default `200`, minimum enforced `10`)
   - Caps catalog and search page sizes, including their defaults when `limit`
-    is omitted or blank.
+    is omitted or blank. Set this to at least 24 for the frontend catalog page size.
 
 ### Go Runtime and Container Limits
 - `API_GO_MEMORY_LIMIT` (compose default `768m`)
@@ -129,7 +129,8 @@ endpoints then continue to work directly against PostgreSQL.
 - `API_CACHE_TTL_DISCOUNTS` (default `60s`)
 - `API_CACHE_TTL_PRICE_RANGE` (default `180s`)
 
-The [featured product pool](../api/http-api.md#get-apiv1catalogfeatured)
+Homepage collections use the catalog cache and timeout. The separate
+[featured product pool](../api/http-api.md#get-apiv1catalogfeatured)
 uses a fixed five-minute lifetime independent of `API_CACHE_TTL_CATALOG`.
 Its endpoint uses `API_TIMEOUT_CATALOG`.
 

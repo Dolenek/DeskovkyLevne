@@ -1,0 +1,54 @@
+package catalog
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+func TestCardQuery(t *testing.T) {
+	filters := Filters{Cards: true, Sort: "recommended", Query: "Žlutá hra", Limit: 24, Offset: 24}
+	where, args := buildWhere(filters)
+	sql, params := buildRowsQuery(defaultSummaryRelation, where, args, filters)
+	for _, fragment := range []string{"suggestion_title = $3", "is_available and latest_price is not null", "seller_count desc", "limit $4 offset $5", "gameLanguage"} {
+		if !strings.Contains(sql, fragment) {
+			t.Fatalf("missing %s: %s", fragment, sql)
+		}
+	}
+	if params[2] != "zluta hra" || strings.Contains(sql, "coalesce(price_points") {
+		t.Fatal(sql, params)
+	}
+}
+
+func checkCollections(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	ctx := t.Context()
+	_, err := pool.Exec(ctx, `
+ create temp table checks (canonical_product_id text,seller text,currency_code text,price_date date,min_price numeric,closing_price numeric);
+ update pg_temp.catalog_slug_state set offer_seller='a', list_price_with_vat=1000 where product_name_normalized='stock';
+ insert into checks values
+ ('stock','a','CZK',current_date-2,900,900), ('stock','a','CZK',current_date,800,800),
+ ('stock','b','CZK',current_date-1,200,200), ('stock','a','EUR',current_date-1,10,10),
+ ('stock','a','CZK',current_date-30,300,300), ('popular','a','EUR',current_date,24.78,24.78);`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, scenario := range []struct{ sort, movement, want string }{
+		{"discount", "decreased", "stock"}, {"recommended", "low_30d", "stock"},
+		{"newest", "", "popular"}, {"recommended", "", "popular"},
+	} {
+		filters := Filters{Cards: true, Sort: scenario.sort, PriceMovement: scenario.movement, Availability: "available", Limit: 1}
+		where, args := buildWhere(filters)
+		query, params := buildRowsQuery("catalog_slug_state", where, args, filters)
+		rows, err := pool.Query(ctx, strings.ReplaceAll(query, "public.catalog_daily_price_history", "pg_temp.checks"), params...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		products, _, err := collectRows(rows)
+		rows.Close()
+		if err != nil || len(products) != 1 || *products[0].ProductNameNormalized != scenario.want {
+			t.Fatalf("%+v: %v %+v", scenario, err, products)
+		}
+	}
+}

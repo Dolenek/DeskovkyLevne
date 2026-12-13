@@ -229,13 +229,13 @@ test("product detail removes misleading UI and normalizes seller data", async ({
   expect(productJsonLd.image).toContain("https://cdn.example.com/user/shop/big/alpha.jpg");
   expect(productJsonLd.offers).toHaveLength(3);
 
-  const lowestPriceCard = page.getByText("Nejlevnější skladem", { exact: true }).first().locator("..");
+  const lowestPriceCard = page.locator('a[href="#nabidky"]').locator("..");
   await expect(lowestPriceCard.getByText(/499/)).toBeVisible();
   await expect(page.getByText("A compact card game.")).toHaveCount(2);
   await expect(page.getByText("Cheaper seller copy.")).toHaveCount(0);
   await expect(page.locator('main img[src*="najada.jpg"]')).toHaveCount(0);
 
-  await expect(page.getByRole("link", { name: "Zobrazit nabídky" })).toHaveAttribute("href", "#nabidky");
+  await expect(page.getByRole("link", { name: "Porovnat 3 nabídky" })).toHaveAttribute("href", "#nabidky");
   await expect(page.getByText("Hlídat cenu")).toHaveCount(0);
   await expect(page.getByText("Zapnout hlídání")).toHaveCount(0);
 
@@ -273,7 +273,7 @@ test("product detail removes misleading UI and normalizes seller data", async ({
   await page.getByRole("button", { name: "1M" }).click();
   await expect(page.getByRole("button", { name: "1M" })).toHaveAttribute("aria-pressed", "true");
 
-  await page.getByRole("link", { name: "Zobrazit nabídky" }).click();
+  await page.getByRole("link", { name: "Porovnat 3 nabídky" }).click();
   await expect(page).toHaveURL(/#nabidky$/);
 });
 
@@ -292,7 +292,7 @@ test("missing current seller price remains absent while history stays chartable"
   });
 
   await page.goto("/deskove-hry/history-only-offer");
-  const lowestPriceCard = page.getByText("Nejlevnější skladem", { exact: true }).first().locator("..");
+  const lowestPriceCard = page.getByRole("link", { name: "Zobrazit nabídku" }).locator("..");
   await expect(lowestPriceCard.getByText(/600/)).toBeVisible();
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /600/);
   await expect(page.locator("#nabidky").getByText("archive-shop")).toHaveCount(0);

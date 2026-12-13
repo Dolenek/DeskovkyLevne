@@ -1,7 +1,7 @@
 import { expect, test } from "playwright/test";
 import { mockSearchPageApi } from "./apiMocks";
 
-test("catalog preserves brand colors, card shadows and compact header icons", async ({ page }) => {
+test("catalog preserves brand colors, flat cards and compact header icons", async ({ page }) => {
   await mockSearchPageApi(page);
   await page.goto("/deskove-hry");
   const card = page.locator('main a[href="/deskove-hry/alpha-game"]');
@@ -10,7 +10,7 @@ test("catalog preserves brand colors, card shadows and compact header icons", as
   await expect(card).toHaveCSS("border-color", "rgb(223, 231, 241)");
   await expect(card).toHaveCSS("color", "rgb(5, 38, 83)");
   const shadows = await card.evaluate((element) => getComputedStyle(element).boxShadow);
-  expect(shadows).toContain("0.05) 0px 1px 2px");
+  expect(shadows).toBe("none");
   const header = page.getByRole("banner");
   await expect(header.locator("svg.shrink-0")).toHaveCSS("flex-shrink", "0");
   await expect(header.getByRole("button", { name: "Vyhledat", exact: true }))
