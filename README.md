@@ -48,6 +48,17 @@ read API, databázovými čtecími modely, volitelnou cache a SEO build pipeline
    obchodů a paralelní cenové řady. Build navíc generuje sitemapu a statické SEO
    náhledy.
 
+## Optimalizace historie nabídek
+
+Počet plných záznamů jsme snížili **z 8,27 milionu na 1,39 milionu**.
+Při stejném počtu kontrol zabírá nový datový model v PostgreSQL
+**o 30,17 GB méně** (−70,2 %).
+
+- Dokud se nabídka nezmění, uchováváme její úplné údaje jen z první a poslední
+  kontroly. Nové období začíná i při změně popisu nebo obrázku.
+- Cenu, dostupnost a čas každé úspěšné kontroly ukládáme zvlášť. V grafech
+  tak zůstávají i dny, kdy se cena nezměnila.
+
 ## Architektura
 
 ```mermaid

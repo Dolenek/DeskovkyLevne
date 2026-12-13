@@ -50,6 +50,17 @@ build pipeline.
    details, retailer offers, and parallel price series. The build also generates
    a sitemap and static SEO previews.
 
+## Offer history optimization
+
+We reduced the number of full snapshots **from 8.27 million to 1.39 million**.
+For the same set of price checks, the new PostgreSQL data model uses
+**30.17 GB less storage** (70.2% less).
+
+- While an offer stays unchanged, we keep its full details from the first and
+  last checks only. A change to the description or an image starts a new period.
+- We record the price, availability, and time of every successful check
+  separately. Charts still show days when the price stayed the same.
+
 ## Architecture
 
 ```mermaid
