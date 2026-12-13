@@ -105,10 +105,11 @@ select public.refresh_catalog_state_incremental('2026-04-02');
 do $$ begin
   assert exists(select from catalog_slug_state where product_name_normalized='new-edition');
   assert (select closing_price=1339 from offer_history.day
-    where canonical_product_id='catan-en' and price_date='2026-04-02');
-  assert (select latest_scraped_at='2026-04-01 10:00'::timestamptz from catalog_slug_seller_state
-    where product_name_normalized='catan-en' and seller='tlamagames');
-  assert exists(select from catalog_slug_state where product_name_normalized='catan' and latest_price=1299);
+    where canonical_product_id='catan' and price_date='2026-04-02');
+  assert (select product_code='3' and latest_price=1339 and latest_scraped_at='2026-04-02 11:00'::timestamptz
+    from catalog_slug_seller_state where product_name_normalized='catan' and seller='tlamagames'),
+    'A 25-hour-old cheaper code must yield to the newly checked code';
+  assert exists(select from catalog_slug_state where product_name_normalized='catan' and latest_price=1339);
   assert (select count(*)=90 from product_price_snapshots);
 end $$;
 drop table pg_temp.tmp_changed_slugs,pg_temp.tmp_changed_source_slugs,

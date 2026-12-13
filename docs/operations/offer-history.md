@@ -47,7 +47,8 @@ Use a direct session, not a transaction pool, for migrations and exports.
    hour without a checkpoint. This tests the stream and types only. Without
    either option, use a fresh, empty local target. Each chunk commits separately.
 4. Apply the numbered scripts in order with psql stop-on-error in a single
-   transaction. Run `tests/sql/offer-history.sql` on an isolated empty fixture
+   transaction. Use `-f` for each file so `05-routing.sql` can include the
+   adjacent `winner.sql`. Run `tests/sql/offer-history.sql` on an isolated empty fixture
    schema. Its transaction rolls back. The separate `audit.sql` and
    `legacy-coverage.sql` are read-only and can run before installation.
 5. On the rehearsal copy run `select offer_history.stage_batches()` followed by

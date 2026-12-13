@@ -31,9 +31,14 @@
   code was checked on the date shown.
 - A confirmed closed shop retains its history. Its catalog seller row has
   no current price or purchase URL and cannot win the live offer comparison.
-- Current offers and daily points rank confirmed available sources first,
-  then CZK, currency code, lower price and stable source code. The comparison
-  is per language and seller. Only checked offers participate in a given day.
+- For each routed slug and seller, the current catalog compares codes checked
+  within 24 elapsed hours of the latest successful check in that group,
+  including the cutoff. The window uses observation time, independent of
+  midnight and refresh time. A shop with one code retains its last check.
+  A newer check at another shop or for another language cannot displace it.
+- Eligible codes rank by confirmed availability, CZK, currency code, lower
+  price and stable source code. Daily charts apply this ranking only to codes
+  actually checked on the given Prague date, without the current catalog window.
 - See [offer history](../operations/offer-history.md) for storage and rollout.
 
 ## Seller Granularity

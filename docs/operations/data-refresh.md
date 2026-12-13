@@ -49,6 +49,26 @@ reset role;
 Verify seller counts and selected offers, then rotate the API cache namespace.
 The deployment agent does not run this SQL.
 
+## Current offer selection in compact mode
+
+The [per-seller freshness window](../domain/product-model.md#language-editions)
+uses successful observations. Both full and incremental refreshes read
+`offer_history.winner`. Wall-clock time alone never requires a refresh.
+
+On an active compact installation, run
+`psql -X -v ON_ERROR_STOP=1 -f infra/db/history/fresh-offers.sql` as the
+migration owner between scrape batches with an empty route queue. The script
+locks refreshes, replaces the view and refreshes only slugs whose selected
+receipt changed. It checks each resulting seller code and verification time
+before commit. A repeat with identical input has no work. Daily rows and
+observations stay untouched. Verify prices, source URLs and timestamps through
+the product API after cache expiry. For rollback, apply the same script with
+the previous winner definition in the adjacent `winner.sql`.
+
+Run `tests/sql/offer-freshness.sql` only on an empty isolated active schema.
+It checks the cutoff across a daylight saving transition, independent seller
+selection, retained history and consistency between refresh modes.
+
 ## Alias Review Workflow
 - Refresh pending alias suggestions:
 ```sql

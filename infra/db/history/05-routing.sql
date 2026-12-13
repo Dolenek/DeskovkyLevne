@@ -75,28 +75,7 @@ select s.slug,s.language_key,
 from distinct_slugs s join distinct_slugs v using(family)
 group by s.slug,s.language_key;
 
-create or replace view winner as
-with current_codes as (
-  -- Aliases can map multiple historical names of the same offer to one slug.
-  select distinct on (r.slug,h.seller,h.product_code)
-    r.slug,h.seller,h.product_code,h.offer_id,h.latest_id,h.checked_at
-  from latest_source h join route r using(offer_id)
-  order by r.slug,h.seller,h.product_code,h.checked_at desc,h.latest_id desc
-), ranked as (
-  select distinct on (h.slug,h.seller) h.*,o.currency
-  from current_codes h
-  join observation o on o.id=h.latest_id
-  order by h.slug,h.seller,o.available desc,(o.currency='CZK') desc,o.currency collate "C",
-    o.price,h.product_code collate "C",h.checked_at desc,h.latest_id desc
-)
-select r.slug,r.seller,r.product_code,r.offer_id,b.started_at,b.start_id,
-  r.latest_id,r.checked_at,r.currency
-from ranked r cross join lateral (
-  select started_at,start_id from boundary b
-  where b.seller=r.seller and b.product_code=r.product_code and not is_last
-    and (b.started_at,b.start_id)<=(r.checked_at,r.latest_id)
-  order by b.started_at desc,b.start_id desc limit 1
-) b;
+\ir winner.sql
 
 create or replace function mark_old_route() returns trigger
 language plpgsql set search_path=offer_history,public as $$
