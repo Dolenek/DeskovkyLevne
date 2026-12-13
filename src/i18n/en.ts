@@ -126,6 +126,8 @@ export const en = {
   sellerOfferOpenAria: "Open offer from {{seller}}",
   galleryShowImageAria: "Show image {{index}} of {{count}}",
   landingHeading: "Board game price comparison",
+  landingTracked: "games & accessories",
+  landingInStock: "in stock",
   landingBrowse: "Browse the catalog",
   landingRandom: "Catalog pick",
   landingNext: "Another pick",

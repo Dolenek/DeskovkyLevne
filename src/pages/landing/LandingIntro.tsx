@@ -5,6 +5,7 @@ import { Icon } from "../../components/ui/Icon";
 import { useAsyncResource } from "../../hooks/useAsyncResource";
 import { useCatalogOverview } from "../../hooks/useCatalogOverview";
 import { useTranslation } from "../../hooks/useTranslation";
+import { buildCatalogStatePath, readCatalogSelection } from "../../routing/catalogState";
 import { buildProductDetailPath } from "../../routing/routes";
 import { fetchFeaturedProducts } from "../../services/api/featuredApi";
 import type { ProductSeries } from "../../types/product";
@@ -58,20 +59,42 @@ const RandomGame = ({ games, onNavigate }: { games: ProductSeries[] } & Pick<Int
   );
 };
 
-export const LandingIntro = ({ onNavigate, onNavigatePath }: IntroProps) => {
+const inStockPath = buildCatalogStatePath("", { ...readCatalogSelection(""), availabilityFilter: "available" });
+
+const CatalogCounts = ({ onNavigatePath }: Pick<IntroProps, "onNavigatePath">) => {
   const { t, locale } = useTranslation();
-  const total = useCatalogOverview()?.total;
+  const overview = useCatalogOverview();
+  if (!overview || !Number.isSafeInteger(overview.total) || overview.total < 0) return null;
+  const { total, available } = overview;
+  const showAvailable = Number.isSafeInteger(available) && available >= 0 && available <= total;
+  return (
+    <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm tabular-nums @md:gap-x-6 @md:text-base">
+      <span className="whitespace-nowrap">
+        <strong className="text-lg @max-[21rem]:block @md:text-2xl">{total.toLocaleString(locale)}</strong> {t("landingTracked")}
+      </span>
+      {showAvailable && (
+        <a href={inStockPath} onClick={event => handleInAppNavigation(event, () => onNavigatePath(inStockPath))}
+          className="whitespace-nowrap border-l border-line pl-4 text-emerald-700 underline-offset-4 hover:underline @md:pl-6">
+          <strong className="text-lg @max-[21rem]:block @md:text-2xl">{available.toLocaleString(locale)}</strong> {t("landingInStock")}
+        </a>
+      )}
+    </div>
+  );
+};
+
+export const LandingIntro = ({ onNavigate, onNavigatePath }: IntroProps) => {
+  const { t } = useTranslation();
   const { value, loading, error, reload } = useAsyncResource(fetchFeaturedProducts, emptySelection);
-  const count = total !== undefined && Number.isFinite(total) ? total.toLocaleString(locale) : null;
   return (
     <div className="mt-5 grid items-center gap-5 sm:mt-8 md:grid-cols-2 lg:gap-12">
-      <div>
+      <div className="@container">
         <h1 className="text-balance text-2xl font-bold leading-tight tracking-tight sm:text-3xl lg:text-4xl xl:text-[2.5rem]">
           {t("landingHeading")}
         </h1>
+        <CatalogCounts onNavigatePath={onNavigatePath} />
         <a href="/deskove-hry" onClick={event => handleInAppNavigation(event, () => onNavigatePath("/deskove-hry"))}
           className="mt-4 inline-flex min-h-11 items-center gap-3 rounded-lg bg-primary px-5 text-sm font-semibold text-white hover:bg-emerald-700 sm:mt-5">
-          <span>{t("landingBrowse")}{count && ` (${count})`}</span>
+          {t("landingBrowse")}
           <Icon name="arrowRight" className="size-4" />
         </a>
       </div>

@@ -37,3 +37,23 @@ test("the catalog and collections still work without a featured game", async ({ 
   await page.getByRole("link", { name: "Procházet katalog" }).click();
   await expect(page).toHaveURL(/\/deskove-hry$/);
 });
+
+test("the stock count opens the filtered catalog on mobile", async ({ page }) => {
+  await mockSearchPageApi(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Procházet katalog", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "10 000 skladem" }).click();
+  await expect(page).toHaveURL(/\/deskove-hry\?availability=available$/);
+});
+
+test("missing overview counts do not prevent browsing the catalog", async ({ page }) => {
+  await mockSearchPageApi(page);
+  await page.route("**/api/v1/catalog/overview", route => route.fulfill({ json: {} }));
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Nově přidané hry" })).toBeVisible();
+  await expect(page.getByText(/her a doplňků/)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^\d.* skladem$/ })).toHaveCount(0);
+  await page.getByRole("link", { name: "Procházet katalog", exact: true }).click();
+  await expect(page).toHaveURL(/\/deskove-hry$/);
+});

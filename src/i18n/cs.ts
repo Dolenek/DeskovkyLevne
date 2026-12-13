@@ -126,6 +126,8 @@ export const cs = {
   sellerOfferOpenAria: "Otevřít nabídku {{seller}}",
   galleryShowImageAria: "Zobrazit obrázek {{index}} z {{count}}",
   landingHeading: "Srovnávač cen deskových her",
+  landingTracked: "her a doplňků",
+  landingInStock: "skladem",
   landingBrowse: "Procházet katalog",
   landingRandom: "Tip z katalogu",
   landingNext: "Další tip",

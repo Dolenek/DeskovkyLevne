@@ -130,9 +130,11 @@ SEO canonical link with the resolved canonical slug.
   the API, including product names, category tags, seller names, supplementary
   parameters, and `short_description`, is rendered as source data and is not
   translated in the browser.
-- Home and its alias show category links and a heading followed directly by the
-  catalog link. Its label includes the total canonical slug count from
-  `/api/v1/catalog/overview` when known. A random in-stock product
+- Home and its alias show category links, a heading and a catalog link.
+  Between the heading and link, the [catalog overview](../api/http-api.md#get-apiv1catalogoverview)
+  supplies the total number of games and accessories and the number in stock.
+  The in-stock count opens the catalog with availability set to available.
+  Missing counts are omitted. A random in-stock product
   appears beside the introduction on desktop and below it on mobile. The cover
   and title link to the product. If multiple covers are available, visitors
   can cycle through the selection without another request. Missing or broken
