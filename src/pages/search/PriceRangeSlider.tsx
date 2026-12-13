@@ -8,43 +8,48 @@ interface PriceRangeSliderProps {
   onSliderChange: (key: "min" | "max", value: number) => void;
 }
 
-const clamp = (value: number, min: number, max: number) =>
-  Math.max(min, Math.min(value, max));
-
-export const PriceRangeSlider = ({ bounds, values, onSliderChange }: PriceRangeSliderProps) => {
-  const minBound = Number.isFinite(bounds.min) ? bounds.min : 0;
-  const maxBound = Number.isFinite(bounds.max) && bounds.max > minBound ? bounds.max : minBound + 100;
-  const { t, locale } = useTranslation();
-  const scale = priceScale(minBound, maxBound);
-  const activeMin = clamp(values.min ?? minBound, minBound, Math.min(values.max ?? maxBound, maxBound));
-  const activeMax = clamp(values.max ?? maxBound, activeMin, maxBound);
-  const highlightStyle = {
-    left: `${scale.percent(activeMin)}%`,
-    right: `${100 - scale.percent(activeMax)}%`,
+const sliderSelection = ({ bounds, values, onSliderChange }: PriceRangeSliderProps) => {
+  const scale = priceScale(bounds.min, bounds.max);
+  const min = Math.max(bounds.min, Math.min(values.min ?? bounds.min, bounds.max));
+  const max = Math.min(bounds.max, Math.max(values.max ?? bounds.max, min));
+  const left = scale.percent(min);
+  const right = 100 - scale.percent(max);
+  const change = (key: "min" | "max", position: number) => {
+    const price = scale.price(position);
+    onSliderChange(key, key === "min" ? Math.min(price, max) : Math.max(price, min));
   };
+  return { min, max, scale, change, left, right, midpoint: (left + 100 - right) / 200 };
+};
 
+export const PriceRangeSlider = (props: PriceRangeSliderProps) => {
+  const { t, locale } = useTranslation();
+  const { min, max, scale, change, left, right, midpoint } = sliderSelection(props);
   return (
-    <div className="price-range-slider mt-3 w-full">
-      <div className="relative h-8">
-        <div className="absolute left-0 right-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-slate-200" />
-        <div className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-primary" style={highlightStyle} />
-        {(["min", "max"] as const).map((key, index) => (
+    <div className="price-range-slider relative mt-3 h-8 w-full">
+      <div className="price-track absolute top-1/2 h-1 -translate-y-1/2">
+        <div className="absolute h-full bg-primary" style={{ left: `${left}%`, right: `${right}%` }} />
+      </div>
+      {(["min", "max"] as const).map(key => {
+        const lower = key === "min";
+        const price = lower ? min : max;
+        // Each native range owns its side of the midpoint, even when both prices coincide.
+        const cut = `calc((100% - var(--thumb)) * ${lower ? 1 - midpoint : midpoint})`;
+        return (
           <input
             key={key}
             type="range"
-            min={minBound}
+            min={props.bounds.min}
             max={scale.end}
-            aria-label={t(key === "min" ? "priceFilterMin" : "priceFilterMax")}
-            aria-valuetext={formatPrice(key === "min" ? activeMin : activeMax, "CZK", locale)}
+            aria-label={t(lower ? "priceFilterMin" : "priceFilterMax")}
+            aria-valuetext={formatPrice(price, "CZK", locale)}
             step={1}
-            value={scale.position(key === "min" ? activeMin : activeMax)}
-            onChange={(event) => onSliderChange(key, scale.price(Number(event.target.value)))}
-            className={`pointer-events-auto absolute left-0 top-1/2 h-0 w-full -translate-y-1/2 appearance-none bg-transparent focus:outline-hidden ${
-              index === 0 ? "z-20" : "z-10"
-            }`}
+            value={scale.position(price)}
+            onChange={event => change(key, event.target.valueAsNumber)}
+            style={{ clipPath: lower ? `inset(0 ${cut} 0 0)` : `inset(0 0 0 ${cut})` }}
+            className={lower ? "left-0" : "right-0"}
           />
-        ))}
-      </div>
+        );
+      })}
     </div>
   );
 };

@@ -48,6 +48,7 @@ SEO canonical link with the resolved canonical slug.
 - Core API usage:
   - Catalog/filter: `/api/v1/catalog`
   - Homepage collections and catalog grid: `/api/v1/catalog?view=cards`
+  - Random homepage preview: [featured products](../api/http-api.md#get-apiv1catalogfeatured)
   - Search suggestions: `/api/v1/search/suggest`
   - Compact product detail and seller-day history: `/api/v1/products/:slug`
   - Filter options metadata: `/api/v1/meta/filter-options`
@@ -76,7 +77,8 @@ SEO canonical link with the resolved canonical slug.
   cover generated styling, forced-color focus, and mobile layouts.
 - Shared UI iconography uses `lucide-react` through the local `Icon`
   component so feature components do not import icon packages directly.
-- Product cards and galleries use API images.
+- Product cards and galleries use API images. Cards fit covers inside a fixed
+  4:3 area so titles in each row align even when cover proportions vary.
 - API-backed catalog, search overlay, landing product blocks, and product
   detail use skeleton loading states. Product images keep a skeleton placeholder
   until each image load either succeeds or fails.
@@ -128,9 +130,15 @@ SEO canonical link with the resolved canonical slug.
   the API, including product names, category tags, seller names, supplementary
   parameters, and `short_description`, is rendered as source data and is not
   translated in the browser.
-- Home and its alias show category links, a short heading and the total canonical
-  slug count from `/api/v1/catalog/overview` when known. Three independent
-  in-stock collections show discounts, 30-day lows and newly tracked games.
+- Home and its alias show category links and a heading followed directly by the
+  catalog link. Its label includes the total canonical slug count from
+  `/api/v1/catalog/overview` when known. A random in-stock product
+  appears beside the introduction on desktop and below it on mobile. The cover
+  and title link to the product. If multiple covers are available, visitors
+  can cycle through the selection without another request. Missing or broken
+  covers are skipped. The preview disappears if no usable cover remains.
+- Three independent in-stock collections show 30-day lows, discounts and
+  newly tracked games, in that order. Cards follow the heading and catalog link directly.
   Each displays up to five cards on desktop or four below the desktop breakpoint.
   Empty sections are omitted. Each section links to its filtered catalog. See [eligibility](../domain/product-model.md#search-and-filtering-semantics).
 - Filtered catalog sends price range, availability, discounted state, player-count buckets, playtime buckets, age buckets, and canonical category slugs to the API for server-side filtering.
@@ -138,7 +146,10 @@ SEO canonical link with the resolved canonical slug.
   Reversed bounds are ordered from lower to higher, and the normalized values
   are written back to both inputs when either input loses focus. For spans over
   6,250 CZK the first 5,000 CZK occupy 80% of the slider. Both inputs and the
-  slider retain access to the full price range.
+  slider retain access to the full price range. Clicking or tapping the track
+  moves the nearest handle. Dragging or using the keyboard changes only the
+  selected bound. The handles stop at each other and remain individually
+  accessible when both bounds have the same price.
 - Filter options and price bounds are fetched from metadata endpoints, not a full in-browser catalog preload.
 - Catalog, suggestions, landing product blocks, and product detail display a
   localized error with retry after API retries are exhausted. Failed requests

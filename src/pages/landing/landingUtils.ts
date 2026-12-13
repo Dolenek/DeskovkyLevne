@@ -6,9 +6,9 @@ import type { ProductSeries } from "../../types/product";
 import type { CatalogSort, PriceMovementFilter } from "../../types/filters";
 import type { TranslationKey } from "../../i18n/translations";
 
-const collection = (title: TranslationKey, hint: TranslationKey, sort: CatalogSort,
+const collection = (title: TranslationKey, sort: CatalogSort,
   priceMovement: PriceMovementFilter | null = null) => ({
-  title, hint,
+  title,
   path: buildCatalogStatePath("", {
     ...readCatalogSelection(""), availabilityFilter: "available", sort, priceMovementFilter: priceMovement,
   }),
@@ -20,14 +20,14 @@ const collection = (title: TranslationKey, hint: TranslationKey, sort: CatalogSo
   },
 });
 
-const discounts = collection("landingDiscounts", "landingDiscountHint", "discount", "decreased");
-const lows = collection("landingLow", "landingLowHint", "recommended", "low_30d");
-const additions = collection("landingNew", "landingNewHint", "newest");
+const discounts = collection("landingDiscounts", "discount", "decreased");
+const lows = collection("landingLow", "recommended", "low_30d");
+const additions = collection("landingNew", "newest");
 const empty: ProductSeries[] = [];
 
 export const useCollections = () => [
-  { ...discounts, ...useAsyncResource(discounts.load, empty) },
   { ...lows, ...useAsyncResource(lows.load, empty) },
+  { ...discounts, ...useAsyncResource(discounts.load, empty) },
   { ...additions, ...useAsyncResource(additions.load, empty) },
 ];
 

@@ -98,5 +98,6 @@ checks and rollback. See [Continuous Deployment](../operations/continuous-deploy
 The frontend serializes filters, sort and page into the catalog URL and restores
 scroll positions from browser history. The API applies catalog filters and ordering
 before pagination and isolates cache entries by sort and projection. The
-homepage uses the same card queries and ordering as the linked catalog. See
+homepage collections use the same card queries and ordering as the linked catalog.
+The random game preview loads independently from the featured product pool. See
 [Frontend Runtime](../frontend/runtime.md) and [HTTP API](../api/http-api.md).

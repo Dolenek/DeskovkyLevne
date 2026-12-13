@@ -46,7 +46,7 @@ const TileImage = ({ series, locale, t }: TileProps) => {
   const reference = t(useList ? "discountList" : "discountPrevious", { price });
   return (
     <div className="relative aspect-[4/3]">
-      {src ? <SkeletonImage loading="lazy" src={src} alt="" className="h-full w-full object-contain" /> : (
+      {src ? <SkeletonImage loading="lazy" src={src} alt="" className="absolute inset-0 size-full object-contain" /> : (
         <div className="flex h-full items-center justify-center bg-slate-50 text-4xl font-semibold text-muted">
           {series.label.charAt(0)}
         </div>

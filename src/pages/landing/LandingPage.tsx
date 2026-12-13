@@ -1,13 +1,13 @@
 import { SearchHeader } from "../../components/SearchHeader";
 import { Seo } from "../../components/Seo";
 import { AppFooter } from "../../components/ui/AppFooter";
-import { useCatalogOverview } from "../../hooks/useCatalogOverview";
 import { useTranslation } from "../../hooks/useTranslation";
 import { buildProductDetailPath } from "../../routing/routes";
 import { buildAbsoluteUrl } from "../../utils/urls";
 import { LANDING_SEO_COPY } from "../../utils/seoContent";
 import { CategoryLinks } from "../search/CatalogToolbar";
 import { GameCollection } from "./LandingSections";
+import { LandingIntro } from "./LandingIntro";
 import { useCollections, type CollectionState } from "./landingUtils";
 
 interface LandingPageProps {
@@ -35,8 +35,7 @@ const LandingSeo = ({ collections }: { collections: CollectionState[] }) => {
 };
 
 export const LandingPage = (props: LandingPageProps) => {
-  const { t, locale } = useTranslation();
-  const total = useCatalogOverview()?.total;
+  const { t } = useTranslation();
   const collections = useCollections();
   return (
     <div className="min-h-screen bg-background text-navy">
@@ -46,12 +45,7 @@ export const LandingPage = (props: LandingPageProps) => {
         <div className="mx-auto max-w-7xl">
           <CategoryLinks t={t} onNavigatePath={props.onNavigatePath} />
           <div className="flex flex-col gap-6 sm:gap-9">
-            <div className="mt-5 flex flex-wrap items-baseline gap-x-5 gap-y-1">
-              <h1 className="text-2xl font-bold sm:text-3xl">{t("landingHeading")}</h1>
-              {total !== undefined && Number.isFinite(total) && (
-                <p className="text-sm text-muted">{t("landingCount", { count: total.toLocaleString(locale) })}</p>
-              )}
-            </div>
+            <LandingIntro onNavigatePath={props.onNavigatePath} onNavigate={props.onNavigateToProduct} />
             {collections.map(collection => <GameCollection key={collection.title} collection={collection}
               onNavigate={props.onNavigateToProduct} onNavigatePath={props.onNavigatePath} />)}
             {collections.every(section => !section.loading && !section.error && !section.value.length) &&

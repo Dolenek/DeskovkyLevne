@@ -29,7 +29,7 @@ test("root renders landing page and catalog lives at deskove-hry", async ({ page
   await expect(page.getByRole("heading", { name: "Nově přidané hry" })).toBeVisible();
   await expect(page.getByRole("banner").getByRole("link", { name: "Katalog" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Kontakt" })).toHaveCount(0);
-  await expect(page.getByText((12_345).toLocaleString("cs-CZ"))).toBeVisible();
+  await expect(page.getByRole("link", { name: "Procházet katalog (12 345)" })).toBeVisible();
   const landingSearch = page.getByPlaceholder("Zadejte název hry...");
   await landingSearch.fill("alpha");
   await page.keyboard.press("Escape");
@@ -39,6 +39,7 @@ test("root renders landing page and catalog lives at deskove-hry", async ({ page
 
   await page.getByRole("button", { name: "English" }).click();
   await expect(page.getByRole("heading", { name: "Board game price comparison" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Browse the catalog (12,345)" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "New to the catalog" })).toBeVisible();
   await expect(page.getByPlaceholder("Type a product name...")).toBeVisible();
 
