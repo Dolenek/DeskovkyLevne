@@ -26,6 +26,9 @@
 - Within a slug and seller, multiple approved names of one code share a
   single current offer. Its latest check wins before price comparison.
   Daily opening, closing and range include checks under all those names.
+  A check of another code never advances the selected offer's verification
+  time. A daily chart point can come from a different code if only that
+  code was checked on the date shown.
 - Current offers and daily points rank confirmed available sources first,
   then CZK, currency code, lower price and stable source code. The comparison
   is per language and seller. Only checked offers participate in a given day.

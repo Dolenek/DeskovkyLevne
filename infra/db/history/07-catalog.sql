@@ -106,6 +106,13 @@ end $$;
 create or replace function offer_history.check_time() returns trigger
 language plpgsql as $$
 begin
+  -- A seller-day may belong to another code. Only an unambiguous series
+  -- can supply a historical check time missing from the full copies.
+  if exists (
+    select from offer_history.route r join offer_history.source_offer s using(offer_id)
+    where r.slug=new.product_name_normalized and s.seller=new.seller
+      and s.product_code<>new.product_code
+  ) then return new; end if;
   select greatest(new.latest_scraped_at,max(last_scraped_at)) into new.latest_scraped_at
     from offer_history.day where canonical_product_id=new.product_name_normalized
       and seller=new.seller;

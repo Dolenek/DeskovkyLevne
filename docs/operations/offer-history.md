@@ -15,6 +15,10 @@ Use a direct session, not a transaction pool, for migrations and exports.
 - `observation` stores check time, source, price, currency and availability.
   `source_offer` keeps the scraped slug and language evidence. Only the derived
   `route` mapping changes during alias resolution.
+- When a code moves between two known source names, the refresh queue
+  includes each affected slug once, including a shared approved alias.
+  Only a single-code seller series can supplement the selected offer's
+  timestamp with a check from the daily archive.
 - `day` projects seller-day chart rows. `prior_day` references the original daily
   table. Unambiguous older checks supplement the evidence from snapshots.
   Ambiguous aggregates remain archived. Missing full copies stay missing.

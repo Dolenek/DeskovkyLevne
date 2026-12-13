@@ -63,6 +63,9 @@ do $$ begin
   assert (select snapshot_count=3 and opening_price=1000 and min_price=899 and max_price=1000
     and closing_price=1000 from offer_history.day where canonical_product_id='catan' and price_date='2026-04-01');
   assert (select latest_price=1299 from catalog_slug_state where product_name_normalized='catan-en');
+  assert (select latest_scraped_at='2026-04-01 10:00'::timestamptz from catalog_slug_seller_state
+    where product_name_normalized='catan-en' and seller='tlamagames'),
+    'A newer check of a losing code cannot verify the selected offer';
   assert (select previous_price=899 from catalog_slug_state where product_name_normalized='catan');
   assert (select closing_price=1299 from offer_history.day where canonical_product_id='catan-en');
   assert (select jsonb_array_length(choices)=2 from offer_history.variants where slug='catan');
@@ -96,10 +99,15 @@ select offer_history.record_check(to_jsonb(p)||jsonb_build_object(
     'product_code','2','product_name_original','New edition (EN)',
     'product_name_normalized','new-edition'), '2026-04-02 10:00', gen_random_uuid())
 from public.product_price_snapshots p limit 1;
+select pg_temp.check_offer('3','Catan - EN',1339,'2026-04-02 11:00',gen_random_uuid());
 select public.refresh_catalog_daily_price_history('2026-04-02');
 select public.refresh_catalog_state_incremental('2026-04-02');
 do $$ begin
   assert exists(select from catalog_slug_state where product_name_normalized='new-edition');
+  assert (select closing_price=1339 from offer_history.day
+    where canonical_product_id='catan-en' and price_date='2026-04-02');
+  assert (select latest_scraped_at='2026-04-01 10:00'::timestamptz from catalog_slug_seller_state
+    where product_name_normalized='catan-en' and seller='tlamagames');
   assert exists(select from catalog_slug_state where product_name_normalized='catan' and latest_price=1299);
   assert (select count(*)=90 from product_price_snapshots);
 end $$;
@@ -116,5 +124,12 @@ do $$ begin
     'A cheaper obsolete alias must not compete with the same offer';
   assert (select snapshot_count=4 and closing_price=1199 and min_price=899
     from offer_history.day where canonical_product_id='catan-alt' and price_date='2026-04-01');
+end $$;
+-- Both aliases have routes now. Returning to the first must enqueue the slug once.
+select pg_temp.check_offer('1','Catan CZ',1199,'2026-04-02 14:00',gen_random_uuid());
+do $$ begin
+  assert (select count(*)=1 from offer_history.dirty where slug='catan-alt');
+  assert (select checked_at='2026-04-02 14:00'::timestamptz from offer_history.head
+    where seller='tlamagames' and product_code='1');
 end $$;
 rollback;

@@ -101,7 +101,8 @@ from ranked r cross join lateral (
 create or replace function mark_old_route() returns trigger
 language plpgsql set search_path=offer_history,public as $$
 begin
-  insert into dirty(slug) select slug from route where offer_id in (old.offer_id,new.offer_id)
+  -- Both aliases can already resolve to the same slug on a return visit.
+  insert into dirty(slug) select distinct slug from route where offer_id in (old.offer_id,new.offer_id)
     on conflict(slug) do update set marked_at=clock_timestamp();
   return new;
 end $$;
