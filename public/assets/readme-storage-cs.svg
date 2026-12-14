@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="196" viewBox="0 0 1080 196" role="img" aria-labelledby="title description">
+  <title id="title">Velikost dat v PostgreSQL</title>
+  <desc id="description">Kompaktní model zabírá o 30,17 GB méně při stejném počtu kontrol.</desc>
+  <rect width="1080" height="196" rx="16" fill="#072853"/>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <g fill="#e1efff" font-size="21" font-weight="600">
+      <text x="36" y="52">Původní model</text>
+      <text x="36" y="126">Kompaktní model</text>
+    </g>
+    <g fill="#fff" text-anchor="end" font-weight="700" font-size="23">
+      <text x="696" y="52">43,00 GB</text>
+      <text x="696" y="126">12,83 GB</text>
+    </g>
+    <rect x="36" y="67" width="660" height="18" rx="4" fill="#8fb9e6"/>
+    <rect x="36" y="141" width="660" height="18" rx="4" fill="#163e68"/>
+    <rect x="36" y="141" width="197" height="18" rx="4" fill="#55e4b7"/>
+    <path d="M740 31V165" stroke="#39628c"/>
+    <g text-anchor="middle">
+      <text x="907" y="105" fill="#55e4b7" font-size="62" font-weight="700">−70,2 %</text>
+      <text x="907" y="144" fill="#fff" font-weight="500" font-size="23">o 30,17 GB méně</text>
+    </g>
+  </g>
+</svg>

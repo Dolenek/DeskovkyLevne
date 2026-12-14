@@ -1,150 +1,113 @@
-<div align="center">
-  <img src="public/logo.png" alt="Deskovky Levně logo" width="72" />
-  <h1>Deskovky Levně</h1>
-  <p>A board-game price comparison app with per-store price history.</p>
-  <p>
-    <a href="https://www.deskovkylevne.com/">Live website</a> |
-    <a href="docs/README.md">Documentation</a> |
-    <a href="README.md">Česky</a>
-  </p>
-</div>
-
-## Screenshot
+<h1 align="center">Deskovky Levně</h1>
 
 <p align="center">
-  <img src="public/assets/readme-home.PNG" alt="Deskovky Levně home page" width="900" />
+  <strong>Board game price comparison across Czech retailers</strong><br>
+  Pick a language edition, compare offers and see when each shop had its best price.
 </p>
 
-## About
+<p align="center">
+  <a href="https://www.deskovkylevne.com/"><strong>Live site ↗</strong></a> ·
+  <a href="https://www.deskovkylevne.com/deskove-hry/etherfields">Etherfields price history</a> ·
+  <a href="docs/architecture/overview.md">Architecture</a> ·
+  <a href="README.md">Česky</a>
+</p>
 
-Deskovky Levně aggregates prices, availability, and historical data from Czech
-board-game retailers. Its public catalog unifies products under canonical slugs
-while preserving offers and price history separately for every store. This makes
-it possible to compare current prices and their actual development without
-merging different sellers into one synthetic series.
+[![Desktop storefront with live catalog counts and 30-day lows, alongside the mobile offer comparison for Dixit](public/assets/readme-home.PNG)](https://www.deskovkylevne.com/)
 
-The project is built as a production-oriented full-stack application with a
-separate frontend, read API, database read models, optional caching, and an SEO
-build pipeline.
+<p align="center">
+  <strong>React 19 · TypeScript · Go · PostgreSQL · Redis</strong>
+</p>
 
-## Key features
+## Keeping 8.27 million price checks
 
-- Board-game search by name, alias, or retailer product code.
-- Catalog filtering by price, availability, discount, category, player count,
-  playtime, and minimum age.
-- Product detail pages with a gallery, current retailer offers, and price
-  statistics.
-- Price history with an independent time series for every available seller.
-- Czech and English user interfaces.
-- SEO metadata, sitemap generation, and prerendered HTML for public routes.
+If a shop returns the same offer thirty times, all thirty checks matter. They distinguish a stable
+price from a gap in monitoring. The description, image gallery and specifications only need two
+full copies, one at the start of the run and one at the end.
 
-## How it works
+![PostgreSQL storage for the same checks. Original model 43.00 GB, compact model 12.83 GB, a difference of 30.17 GB or 70.2%.](public/assets/readme-storage-en.svg)
 
-1. Imported snapshots store prices, availability, and related facts separately
-   for each retailer.
-2. A database refresh maps products to canonical slugs and produces incremental
-   read models for the catalog and per-seller daily history.
-3. The Go API reads the prepared models from PostgreSQL and can cache responses
-   in Redis. Public product routes use slugs rather than internal product codes.
-4. The React application uses the API to render the catalog, search, product
-   details, retailer offers, and parallel price series. The build also generates
-   a sitemap and static SEO previews.
+A comparison on production data from 12 December 2026 reduced the number of full records
+from **8,267,256 to 1,393,602**. Each check kept its timestamp, price, currency and availability.
+A new image or description starts a new run even if the price stays the same.
 
-## Offer history optimization
+<details>
+<summary><strong>Measurement and verification</strong></summary>
 
-We reduced the number of full snapshots **from 8.27 million to 1.39 million**.
-For the same set of price checks, the new PostgreSQL data model uses
-**30.17 GB less storage** (70.2% less).
+| PostgreSQL allocation at the same cutoff | Original | Compact |
+| --- | ---: | ---: |
+| History and supporting tables | 39.62 GB | 7.78 GB |
+| Retained daily aggregates | 2.74 GB | 2.74 GB |
+| Recomputed daily prices | — | 1.99 GB |
+| Catalog and seller projections | 0.64 GB | 0.32 GB |
+| **Total** | **43.00 GB** | **12.83 GB** |
 
-- While an offer stays unchanged, we keep its full details from the first and
-  last checks only. A change to the description or an image starts a new period.
-- We record the price, availability, and time of every successful check
-  separately. Charts still show days when the price stayed the same.
+Measurements include indexes and TOAST. One GB is one billion bytes.
+Both layouts coexisted during verification, so the 30.17 GB difference measures
+the storage each layout requires. It does not represent disk space reclaimed.
 
-## Architecture
+An independent aggregation reproduced **5,131,797 daily price points** across sellers.
+Dates, currencies and closing prices matched. A separate check compared every field of the
+first and last full records against the originals.
 
-```mermaid
-flowchart LR
-  Browser[React + Vite SPA] --> API[Go read API]
-  API --> Postgres[(Postgres)]
-  API -. optional .-> Redis[(Redis cache)]
-  Postgres --> ReadModels[Slug-based catalog and history read models]
-```
+[Ingestion SQL](infra/db/history/03-ingest.sql) ·
+[Record verification](infra/db/history/verify-boundaries.sql) ·
+[Storage measurement](infra/db/history/measure.sql) ·
+[History design](docs/operations/offer-history.md)
 
-- **Frontend:** React, TypeScript, and Vite in `src/`.
-- **Backend:** Go service in `apps/api-go`, exposing `/api/v1/*` endpoints.
-- **Data:** PostgreSQL/Supabase as the source of truth, with read models for the
-  catalog, offers, and per-seller history.
-- **Cache:** optional Redis caching for frequently read API responses.
-- **Build:** TypeScript build, sitemap generation, Vite bundle, and prerendering.
+</details>
 
-See the [architecture overview](docs/architecture/overview.md) for details.
+## Who cut the price of Etherfields?
 
-## Technology stack
+On 20 November, Svět her cut the price of [Etherfields](https://www.deskovkylevne.com/deskove-hry/etherfields)
+from 2,839 to **2,591 Kč**. On 9 December, Xzone dropped its price from 2,749 to **2,699 Kč**.
+A chart showing only the cheapest offer across all shops would miss the December price cut entirely.
 
-| Layer | Technology |
+[![Etherfields price history from 12 November to 13 December 2026. Svět her cut its price by 248 Kč and Xzone by 50 Kč.](public/assets/readme-history.png)](https://www.deskovkylevne.com/deskove-hry/etherfields)
+
+The [30-day low filter](https://www.deskovkylevne.com/deskove-hry?availability=available&price_movement=low_30d)
+compares the same edition, shop and currency. It requires at least two observed days and a higher
+closing price on one of them. The current price must match both the latest closing price and
+the lowest price recorded at any point in the window.
+
+[SQL predicate](apps/api-go/internal/catalog/collections.go) ·
+[TypeScript chart model](src/components/product-chart/chartData.ts)
+
+## Three engineering decisions
+
+PostgreSQL builds [daily history and catalog projections](docs/operations/data-refresh.md) after ingestion.
+The Go API reads those projections. React uses one public URL per edition and draws a separate
+price series for each seller.
+
+| Problem | Implementation |
 | --- | --- |
-| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, Lucide, Recharts |
-| Backend | Go 1.26, Chi, pgx |
-| Data | PostgreSQL, Supabase, slug- and seller-level read models |
-| Cache | Redis, singleflight cache-miss coalescing |
-| Testing | Node test runner, Playwright, Go tests with the race detector |
-| Deployment | Vite, prerendering, Docker, nginx |
+| **One title, multiple editions** | Three Catan offers from one shop each held a constant price. Grouping them together produced different daily lows and highs on 290 days. [Language-aware matching](docs/domain/product-model.md#language-editions) keeps Czech and English copies separate. |
+| **Several visitors request the same data** | When Redis misses, Go shares one load per key through [`singleflight`](apps/api-go/internal/http/service_cache.go). If the first visitor leaves, the load continues for the remaining callers. [Cancellation test](apps/api-go/internal/http/service_cache_test.go) |
+| **Another commit lands during a build** | The [deployment agent](infra/production/deploy.py) checks `main` and the CI result for the exact SHA again before activation. Failed activation checks restore the previous frontend and API. [Rollback tests](infra/production/test_deployment.py) |
 
-## Local setup
+## Run locally
 
-You need Node.js 22.20+ or 24+ with npm, Go 1.26.8+, and a PostgreSQL database containing the
-project read models.
-
-1. Install the JavaScript dependencies:
-
-   ```bash
-   npm ci
-   ```
-
-2. Create `apps/api-go/.env` from `apps/api-go/.env.example` and set at least
-   `DATABASE_URL`.
-
-3. Start the frontend and API together:
-
-   ```bash
-   npm run dev
-   ```
-
-You can also run the layers separately:
+Use Node.js 24 with npm, Go 1.26.8+ and PostgreSQL with the [catalog read models](docs/operations/data-refresh.md).
+Copy the [example configuration](apps/api-go/.env.example) to `apps/api-go/.env` and set `DATABASE_URL`.
+Redis is optional.
 
 ```bash
-npm run dev:frontend
-npm run api:dev
+npm ci
+npm run dev
 ```
 
-Environment variables and their defaults are documented in the
-[configuration reference](docs/operations/configuration.md).
+The development command starts Vite and the Go API together. Use `npm run dev:frontend` or `npm run api:dev` to run either one separately.
 
-## Tests and quality checks
-
-Install the Playwright Chromium browser before running E2E tests for the first
-time:
+<details>
+<summary><strong>Tests and build</strong></summary>
 
 ```bash
 npx playwright install chromium
-```
-
-On Linux, use `npx playwright install --with-deps chromium`. See the
-[local development guide](docs/operations/build-and-deploy.md#local-development)
-for environment loading and platform requirements.
-
-Frontend and repository checks used in CI:
-
-```bash
 npm run lint
+npm run check:unused
 npm run security:sql
-npm run test:unit
+npm test
 npm run build
-npm run test:e2e
 ```
-
-Go API checks:
 
 ```bash
 cd apps/api-go
@@ -152,19 +115,10 @@ go test -race ./...
 go vet ./...
 ```
 
-The `npm test` command runs the unit and E2E suites in sequence.
+[GitHub Actions](.github/workflows/ci.yml) also checks the Docker image, nginx configuration
+and deployment rollback. The [build guide](docs/operations/build-and-deploy.md) covers
+Linux dependencies and static product previews for search engines.
 
-## Documentation
+</details>
 
-The `docs/` directory is the canonical, English-first source of documentation
-for the project's current behavior:
-
-- [Documentation hub](docs/README.md)
-- [Architecture](docs/architecture/overview.md)
-- [Product model](docs/domain/product-model.md)
-- [HTTP API contract](docs/api/http-api.md)
-- [Frontend runtime](docs/frontend/runtime.md)
-- [Build and deployment](docs/operations/build-and-deploy.md)
-- [Configuration](docs/operations/configuration.md)
-- [Data refresh](docs/operations/data-refresh.md)
-- [Documentation standards](docs/contributing/documentation-standards.md)
+[Documentation](docs/README.md) · [HTTP API](docs/api/http-api.md) · [Frontend](docs/frontend/runtime.md) · [Configuration](docs/operations/configuration.md) · [Deployment](docs/operations/continuous-deployment.md)
