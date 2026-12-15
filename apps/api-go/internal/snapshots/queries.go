@@ -15,7 +15,9 @@ select
   seller_state.latest_price::double precision,
   seller_state.previous_price::double precision,
   seller_state.first_price::double precision,
-  seller_state.list_price_with_vat::double precision,
+  case when seller_state.latest_scraped_at >= now() - interval '48 hours'
+    and seller_state.list_price_with_vat > seller_state.latest_price
+    then seller_state.list_price_with_vat::double precision end,
   seller_state.source_url,
   seller_state.latest_scraped_at::text,
   seller_state.hero_image_url,
@@ -61,25 +63,12 @@ where $2 = 0 or seller_row_number <= $2
 order by seller asc, price_date asc;`
 
 const recentDiscountsQuery = `
-select
-  product_name_normalized,
-  seller,
-  product_code,
-  product_name,
-  currency_code,
-  latest_price::double precision,
-  case
-    when previous_price is not null and latest_price < previous_price
-      then previous_price::double precision
-    else list_price_with_vat::double precision
-  end as reference_price,
-  source_url,
-  coalesce(metadata->>'offerChangedAt', latest_scraped_at::text) as changed_at
+select product_name_normalized, seller, product_code, product_name, currency_code,
+  latest_price::double precision, drop_reference::double precision, source_url,
+  drop_changed::text, drops.discount
 from public.catalog_slug_seller_state
-where latest_price is not null
-  and (
-    (previous_price is not null and latest_price < previous_price)
-    or (list_price_with_vat is not null and latest_price < list_price_with_vat)
-  )
-order by coalesce((metadata->>'offerChangedAt')::timestamptz,latest_scraped_at) desc nulls last, product_name_normalized asc, seller asc
+join public.catalog_price_drops drops on product_name_normalized = drop_slug
+  and seller = drop_shop and latest_price = drop_amount and currency_code = drop_currency
+  and latest_scraped_at = drop_checked
+order by drop_changed desc, product_name_normalized asc, seller asc
 limit $1;`

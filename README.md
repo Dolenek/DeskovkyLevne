@@ -72,6 +72,20 @@ ceně i nejnižší hodnotě naměřené během celého období.
 [Podmínka v SQL](apps/api-go/internal/catalog/collections.go) ·
 [Sestavení grafu v TypeScriptu](src/components/product-chart/chartData.ts)
 
+## Jak poznat, že hra opravdu zlevnila?
+
+Hra za 349 Kč s doporučenou cenou 1 699 Kč vypadá jako skvělá koupě.
+Pokud ji ale stejný obchod včera prodával za 199 Kč, právě zdražila.
+
+Pro [nejvíce zlevněné hry](https://www.deskovkylevne.com/deskove-hry?availability=available&price_movement=decreased&sort=discount)
+ověřuje PostgreSQL předchozí prodejní cenu ve dvou různých dnech.
+Porovnává stejnou nabídku, edici i měnu. Každé zlevnění má vlastní čas
+platnosti, takže zmizí i při výpadku sběru dat.
+
+[Výpočet a expirace](infra/db/history/quality/discounts.sql) ·
+[Kontrola historie](infra/db/history/quality/quarantine.sql) ·
+[Hraniční případy](tests/sql/price-drops.sql)
+
 ## Tři rozhodnutí v architektuře
 
 Po importu PostgreSQL [přepočítá denní historii a aktualizuje katalog](docs/operations/data-refresh.md).

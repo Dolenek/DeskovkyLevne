@@ -7,11 +7,16 @@ import (
 
 const recommendedOrder = "(is_available and latest_price is not null) desc nulls last, latest_price is null, seller_count desc nulls last, "
 
-// Use the same reference as the card badge. A zero price is a valid offer.
-const discountRatio = `(case
- when latest_price < list_price_with_vat then 1 - latest_price / nullif(list_price_with_vat, 0)
- when latest_price < previous_price then 1 - latest_price / nullif(previous_price, 0)
- end)`
+// A legacy relation cannot identify the selected seller. Fail closed.
+func listings(relation string) string {
+	if relation != defaultSummaryRelation && relation != "catalog_slug_state" {
+		return relation + " listing cross join (select null::numeric as drop_ratio, null::jsonb as discount) drops"
+	}
+	return relation + ` listing left join public.catalog_price_drops drops
+ on drops.drop_slug = listing.product_name_normalized and drops.drop_shop = listing.offer_seller
+ and drops.drop_checked = listing.latest_scraped_at and drops.drop_amount = listing.latest_price
+ and drops.drop_currency = listing.currency_code and listing.is_available`
+}
 
 // The first day the slug was observed is independent of changes of seller.
 const firstObservationOrder = `(select history.price_date from public.catalog_daily_price_history history
@@ -54,7 +59,7 @@ func catalogProjection(cards bool, offerSeller string) string {
  'minPlayers',min_players,'maxPlayers',max_players,'minPlaytime',min_playtime_minutes,
  'maxPlaytime',max_playtime_minutes,'minAge',min_age)),
  ` + offerSeller + ` as offer_seller, '[]'::jsonb, coalesce(category_tags, '{}'::text[]),
- coalesce(seller_count,1), count(*) over()::bigint from `
+ coalesce(seller_count,1), drops.discount, count(*) over()::bigint from `
 }
 
 func titleRank(relation string, position int) string {

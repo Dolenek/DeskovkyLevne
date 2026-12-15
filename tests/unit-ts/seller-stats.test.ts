@@ -7,6 +7,7 @@ import { getSeriesDiscountPercent } from "../../src/utils/priceStats";
 const product = buildSeriesFromCatalogIndexRow({
   product_code: "main", product_name_normalized: "game", currency_code: "CZK",
   availability_label: "Skladem", stock_status_label: null, latest_price: 150,
+  discount: { type: "previous", reference: 200, percent: 25, changedAt: "2026-01-02", expiresAt: "2099-01-01" },
   previous_price: 200, first_price: 300, list_price_with_vat: 150,
   source_url: null, latest_scraped_at: null, hero_image_url: null, short_description: null,
   offer_seller: "shop", metadata: { seller: "tlamagames" },
@@ -20,6 +21,8 @@ const product = buildSeriesFromCatalogIndexRow({
 test("card seller and discount belong to the offer, independently of presentation metadata", () => {
   expect(product.sellers[0].seller).toBe("shop");
   expect(getSeriesDiscountPercent(product)).toBe(25);
+  expect(getSeriesDiscountPercent({ ...product, discount: null, listPrice: 30149 })).toBeNull();
+  expect(getSeriesDiscountPercent({ ...product, discount: { ...product.discount!, expiresAt: "2000-01-01" } })).toBeNull();
   expect(getSeriesDiscountPercent({ ...product, previousPrice: null })).toBeNull();
 });
 

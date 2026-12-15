@@ -5,7 +5,7 @@ import { FILTER_CODES } from "./config";
 
 type FeaturedRow = Pick<ProductCatalogIndexRow,
   "product_name_normalized" | "product_name" | "currency_code" | "availability_label" |
-  "latest_price" | "previous_price" | "list_price_with_vat" | "hero_image_url" |
+  "discount" | "latest_price" | "previous_price" | "list_price_with_vat" | "hero_image_url" |
   "category_tags" | "seller_count"
 >;
 

@@ -50,13 +50,14 @@ type PricePoint struct {
 }
 
 type RecentDiscount struct {
-	ProductNameNormalized string   `json:"product_name_normalized"`
-	Seller                string   `json:"seller"`
-	ProductCode           *string  `json:"product_code"`
-	ProductName           *string  `json:"product_name"`
-	CurrencyCode          *string  `json:"currency_code"`
-	CurrentPrice          *float64 `json:"current_price"`
-	ReferencePrice        *float64 `json:"reference_price"`
-	SourceURL             *string  `json:"source_url"`
-	ChangedAt             *string  `json:"changed_at"`
+	Discount              json.RawMessage `json:"discount"`
+	ProductNameNormalized string          `json:"product_name_normalized"`
+	Seller                string          `json:"seller"`
+	ProductCode           *string         `json:"product_code"`
+	ProductName           *string         `json:"product_name"`
+	CurrencyCode          *string         `json:"currency_code"`
+	CurrentPrice          *float64        `json:"current_price"`
+	ReferencePrice        *float64        `json:"reference_price"`
+	SourceURL             *string         `json:"source_url"`
+	ChangedAt             *string         `json:"changed_at"`
 }

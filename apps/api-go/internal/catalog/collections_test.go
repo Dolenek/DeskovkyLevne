@@ -26,7 +26,8 @@ func checkCollections(t *testing.T, pool *pgxpool.Pool) {
 	ctx := t.Context()
 	_, err := pool.Exec(ctx, `
  create temp table checks (canonical_product_id text,seller text,currency_code text,price_date date,min_price numeric,closing_price numeric);
- update pg_temp.catalog_slug_state set offer_seller='a', list_price_with_vat=1000 where product_name_normalized='stock';
+ create temp table fixture_drops as select 'stock'::text as drop_slug,'a'::text as drop_shop, current_date::timestamptz as drop_checked,800 as drop_amount,'CZK'::text as drop_currency,0.2 as drop_ratio,'{"percent":20}'::jsonb as discount;
+ update pg_temp.catalog_slug_state set offer_seller='a', latest_scraped_at=current_date, list_price_with_vat=1000 where product_name_normalized='stock';
  insert into checks values
  ('stock','a','CZK',current_date-2,900,900), ('stock','a','CZK',current_date,800,800),
  ('stock','b','CZK',current_date-1,200,200), ('stock','a','EUR',current_date-1,10,10),
@@ -41,6 +42,7 @@ func checkCollections(t *testing.T, pool *pgxpool.Pool) {
 		filters := Filters{Cards: true, Sort: scenario.sort, PriceMovement: scenario.movement, Availability: "available", Limit: 1}
 		where, args := buildWhere(filters)
 		query, params := buildRowsQuery("catalog_slug_state", where, args, filters)
+		query = strings.ReplaceAll(query, "public.catalog_price_drops", "pg_temp.fixture_drops")
 		rows, err := pool.Query(ctx, strings.ReplaceAll(query, "public.catalog_daily_price_history", "pg_temp.checks"), params...)
 		if err != nil {
 			t.Fatal(err)

@@ -1,5 +1,10 @@
 # Build and Deploy
 
+## Database prerequisite
+
+Install the [price review projection](data-refresh.md#price-review) on the
+active compact database before deploying the Go API. CI does not migrate the database.
+
 ## Local Development
 
 Use Node.js 22.20+ or 24+ with npm, Go 1.26.8+, and PostgreSQL containing the

@@ -22,6 +22,30 @@ Approved product aliases are stored in:
 Alias suggestions are stored in `canonical_product_alias_candidates`. Candidate
 rows are advisory and do not change runtime identity until reviewed.
 
+## Price Review
+
+Run `psql -X -v ON_ERROR_STOP=1 -f infra/db/history/quality/install.sql` as
+the migration owner between scraper runs on the active compact catalog.
+Back up schema, routes, original families, dirty queue, daily and catalog tables.
+The installation takes the refresh lock, records rejected receipt IDs and
+list-price cutoffs, recalculates affected days and checks the catalog in one
+transaction. The owner needs SET ROLE for `tlamasite_maintenance`.
+To rehearse, replace the final commit with rollback in a copy of the script
+in the same directory. Check `tests/sql/price-drops.sql` on an isolated fixture.
+
+The source receipts and prior daily archive are immutable for this operation.
+Review `offer_history.rejected_price` by reason. When correcting a decision,
+reconcile any matching exclusion from `accepted_prior`, enqueue the affected
+routes in `offer_history.dirty`, then rebuild daily and catalog projections.
+For a release rollback keep the additive projection in place. Restoring the
+previous database definitions and derived rows requires the matching backup
+and replay of subsequent checks with both writers and refresh jobs paused.
+
+Every compact catalog refresh replaces seller-level discount evidence and
+returns `price_alerts` for extreme changes. Inspect the scraper's
+`[price-quality]` warnings. Read the time-filtered `public.catalog_price_drops`
+view for badges. Historical `is_discounted` flags do not encode expiration.
+
 ## Refresh Command (Canonical)
 - Refresh daily history first, then incremental catalog state:
 ```sql

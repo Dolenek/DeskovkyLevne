@@ -42,6 +42,15 @@ export const SellerOfferRow = ({ seller, best, currency, locale, t }: OfferRowPr
       </div>
       <div className="text-right text-lg font-semibold text-primary md:text-left">
         {formatPrice(seller.latestPrice, seller.currency ?? currency, locale)}
+        {seller.latestPrice !== null && seller.latestPrice > 0 && seller.listPrice !== null &&
+          seller.listPrice > seller.latestPrice && getAvailabilityTone(seller.availabilityLabel) === "available" && (
+          <p className="mt-1 text-xs font-normal text-muted">
+            {t("discountList", {
+              price: formatPrice(seller.listPrice, seller.currency ?? currency, locale),
+              saving: formatPrice(seller.listPrice - seller.latestPrice, seller.currency ?? currency, locale),
+            })}
+          </p>
+        )}
         {best ? <p className="text-xs font-semibold">{t("detailCheapestAvailable")}</p> : null}
       </div>
       <span className={toneClasses[getAvailabilityTone(seller.availabilityLabel)]}>

@@ -139,7 +139,7 @@ SEO canonical link with the resolved canonical slug.
   and title link to the product. If multiple covers are available, visitors
   can cycle through the selection without another request. Missing or broken
   covers are skipped. The preview disappears if no usable cover remains.
-- Three independent in-stock collections show 30-day lows, discounts and
+- Three independent in-stock collections show 30-day lows, verified price drops and
   newly tracked games, in that order. Cards follow the heading and catalog link directly.
   Each displays up to five cards on desktop or four below the desktop breakpoint.
   Empty sections are omitted. Each section links to its filtered catalog. See [eligibility](../domain/product-model.md#search-and-filtering-semantics).
@@ -224,7 +224,9 @@ SEO canonical link with the resolved canonical slug.
   shop-count plurals, contained images, availability and unbroken discount badges.
   Each card is one link. Multi-shop cards label the starting price. Players,
   duration and age take priority over a category. The grid uses two columns on
-  phones. Discounts identify the reference price in the badge title and accessible text.
+  phones. Price drop badges use the API percentage and expiry. Their title and
+  accessible text give the previous price and date. The seller table shows the
+  shop's list price and absolute savings separately for eligible in-stock offers.
 - Suggestions and product summaries omit generic, duplicate or truncated category
   labels. Unconfirmed availability omits misleading unit counts. The description
   uses the first non-promotional seller text in presentation priority order.

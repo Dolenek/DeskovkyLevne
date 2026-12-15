@@ -46,7 +46,7 @@ func (r *Repository) Fetch(ctx context.Context, filters Filters) ([]Row, int64, 
 		return nil, 0, err
 	}
 	if len(results) == 0 && filters.Offset > 0 {
-		countSQL := "select count(*) from " + r.summaryRelation + " listing" + whereSQL
+		countSQL := "select count(*) from " + listings(r.summaryRelation) + whereSQL
 		if err := r.db.QueryRow(ctx, countSQL, args...).Scan(&total); err != nil {
 			return nil, 0, err
 		}
@@ -105,7 +105,7 @@ func (r *Repository) FetchPriceRange(
 select
   min(latest_price) filter (where currency_code = 'CZK')::double precision,
   max(latest_price) filter (where currency_code = 'CZK')::double precision
-from ` + r.summaryRelation + " listing" + whereSQL + `;`
+from ` + listings(r.summaryRelation) + whereSQL + `;`
 
 	var bounds PriceRange
 	if err := r.db.QueryRow(ctx, query, args...).Scan(

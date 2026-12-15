@@ -39,8 +39,9 @@
    separately. See [Featured products](../api/http-api.md#get-apiv1catalogfeatured).
 6. Product detail responses nest compact history below seller metadata; the
   frontend expands this transport shape into independent seller and currency series.
-7. Recent discounts come from seller-level state and never compare prices
-   between sellers.
+7. PostgreSQL projects [verified drops](../domain/product-model.md#verified-price-drops)
+   per source offer at refresh. The catalog joins the selected seller and check.
+   The recent feed can include other sellers. Expiry is evaluated at read time.
 8. Frontend requests cancel obsolete loads and expose recoverable errors without
    inventing product data. See [Frontend Runtime](../frontend/runtime.md).
 

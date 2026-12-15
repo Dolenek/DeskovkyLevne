@@ -62,8 +62,7 @@
   price movement, stock labels, source URL and check time. `primary_seller`
   supplies presentation and the catalog code used by allowlists.
 - Price filtering, price bounds, discount filtering, ordering, suggestions
-  and featured products use the selected offer. The card discount uses a
-  higher list price or, failing that, a higher previous price.
+  and featured products use the selected offer. Only [verified price drops](#verified-price-drops) qualify for badges.
 - Numeric catalog bounds and range filters apply only to selected CZK offers.
   Without a numeric filter all currencies remain eligible. Price sorting groups
   priced offers by currency (CZK first, then code) before comparing amounts.
@@ -110,8 +109,7 @@
 - Category filtering uses normalized tag arrays from supplementary parameters: `category_tags`, `genre_tags`, `game_type_tags`, and `mechanic_tags`.
 - Filter metadata and price bounds are served through API metadata endpoints, not from full client-side catalog scans.
 - Supported catalog filter dimensions are price, availability, sale state, category tags, player count, playtime, and minimum age.
-- Discount filtering requires a positive whole percentage after rounding the
-  [selected offer discount](#current-offer-presentation) to the nearest percent.
+- Discount filtering requires a [verified price drop](#verified-price-drops).
 - The 30-day low filter compares the selected offer with daily checks for the
   same canonical slug, seller and currency from the database date minus 29 days
   through today. It requires two or more observed days, a higher closing price
@@ -122,6 +120,20 @@
 - Availability filters:
   - `available` requires a confirmed in-stock offer with a current price
   - `preorder` matches a pre-order signal from any seller for the slug
+
+## Verified Price Drops
+
+- Compare positive prices for the same seller, source offer, edition and currency.
+  Require confirmed stock and a check in the last 48 hours.
+- The current price must be at least 5% below the most recent different price. Require that previous amount on two
+  distinct Prague dates within 30 days. A drop of 90% or more needs at least
+  two checks of the new price. Rejected observations cannot supply evidence.
+- The first check at the new price dates the drop. It expires when the
+  current check ages out or the second most recent reference day loses its
+  last qualifying check. Sort by the unrounded ratio. Round the badge to
+  whole percentages, with 99 as the highest label for a positive price.
+- The shop's list price is a separate comparison on the seller detail.
+  It cannot grant a badge. A 30-day low has its own independent rules.
 
 ## Read-Model Expectations
 - Runtime catalog/search/filter queries read `catalog_slug_state`, one row per
@@ -135,7 +147,7 @@
   daily history underneath it. An unknown canonical or alias slug returns 404.
 - Seller-level `latest_price`, `previous_price`, `first_price`, and current
   list price remain authoritative even when chart history is bounded.
-- Recent discounts are seller-level projections from `catalog_slug_seller_state`;
+- Recent discounts are seller-level projections from `catalog_price_drops` joined to `catalog_slug_seller_state`;
   reference and current prices must belong to the same seller.
 - Legacy materialized views `catalog_slug_summary` and `catalog_slug_seller_summary` may exist, but they are not the default runtime catalog source.
 - Any schema or query change must preserve these invariants.

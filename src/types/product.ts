@@ -35,7 +35,16 @@ export interface ProductRow extends Edition {
   latest_scraped_at?: string | null;
 }
 
+interface VerifiedDiscount {
+  type: "previous";
+  percent: number;
+  reference: number;
+  changedAt: string;
+  expiresAt: string;
+}
+
 export interface ProductCatalogIndexRow {
+  discount?: VerifiedDiscount | null;
   product_code: string | null;
   product_name?: string | null;
   product_name_original?: string | null;
@@ -118,6 +127,7 @@ export interface SellerSeries {
 }
 
 export interface ProductSeries extends Edition {
+  discount?: VerifiedDiscount | null;
   slug: string;
   primaryProductCode: string | null;
   label: string;

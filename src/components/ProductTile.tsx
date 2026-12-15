@@ -3,6 +3,7 @@ import type { Translator } from "../types/i18n";
 import type { ProductSeries } from "../types/product";
 import { buildProductDetailPath } from "../routing/routes";
 import { formatAvailabilityLabel, getAvailabilityTone } from "../utils/availability";
+import { formatDateLabel } from "../utils/date";
 import { formatPrice } from "../utils/numberFormat";
 import { getSeriesDiscountPercent } from "../utils/priceStats";
 import { gameSummary } from "../utils/productFacts";
@@ -41,9 +42,10 @@ type TileProps = Omit<ProductTileProps, "onNavigate">;
 const TileImage = ({ series, locale, t }: TileProps) => {
   const src = series.heroImage ?? series.galleryImages?.[0];
   const discount = getSeriesDiscountPercent(series);
-  const useList = series.listPrice !== null && series.listPrice > (series.latestPrice ?? Infinity);
-  const price = formatPrice(useList ? series.listPrice : series.previousPrice, series.currency, locale);
-  const reference = t(useList ? "discountList" : "discountPrevious", { price });
+  const reference = discount && series.discount ? t("discountPrevious", {
+    price: formatPrice(series.discount.reference, series.currency, locale),
+    date: formatDateLabel(series.discount.changedAt, locale),
+  }) : undefined;
   return (
     <div className="relative aspect-[4/3]">
       {src ? <SkeletonImage loading="lazy" src={src} alt="" className="absolute inset-0 size-full object-contain" /> : (

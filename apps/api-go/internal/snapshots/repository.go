@@ -73,6 +73,7 @@ func (repository *Repository) RecentDiscounts(
 			&discount.ReferencePrice,
 			&discount.SourceURL,
 			&discount.ChangedAt,
+			&discount.Discount,
 		); err != nil {
 			return nil, err
 		}

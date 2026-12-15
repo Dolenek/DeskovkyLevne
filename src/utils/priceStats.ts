@@ -1,10 +1,10 @@
 import type { ProductSeries } from "../types/product";
 
 export const getSeriesDiscountPercent = (series: ProductSeries): number | null => {
-  const current = series.latestPrice;
-  if (current === null) return null;
-  const reference = [series.listPrice, series.previousPrice].find(
-    (price): price is number => price !== null && price > current,
-  );
-  return reference ? Math.round(((reference - current) / reference) * 100) : null;
+  const drop = series.discount;
+  if (!drop || drop.type !== "previous" || series.latestPrice === null || series.latestPrice <= 0 ||
+      drop.reference !== series.previousPrice || drop.reference <= series.latestPrice ||
+      !Number.isInteger(drop.percent) || drop.percent <= 0 || drop.percent >= 100 ||
+      !(Date.parse(drop.expiresAt) >= Date.now())) return null;
+  return drop.percent;
 };

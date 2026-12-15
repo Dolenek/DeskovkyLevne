@@ -36,7 +36,7 @@ func buildRowsQuery(
 	if relation == defaultSummaryRelation || relation == "catalog_slug_state" {
 		offerSeller = "offer_seller"
 	}
-	query := catalogProjection(filters.Cards, offerSeller) + relation + " listing" + whereSQL + `
+	query := catalogProjection(filters.Cards, offerSeller) + listings(relation) + whereSQL + `
 order by ` + orderSQL + `
 limit ` + limitPlaceholder + ` offset ` + offsetPlaceholder + `;`
 	return query, append(rowArgs, filters.Limit, filters.Offset)
@@ -65,7 +65,7 @@ select
   %s as offer_seller,
   coalesce(price_points, '[]'::jsonb),
   coalesce(category_tags, '{}'::text[]),
-  coalesce(seller_count, 1),
+  coalesce(seller_count, 1), drops.discount,
   count(*) over()::bigint as total_count
 from `
 
@@ -82,7 +82,7 @@ func buildWhere(filters Filters) (string, []any) {
 	case "low_30d":
 		clauses = append(clauses, lowPriceCondition)
 	case "decreased":
-		clauses = append(clauses, discountRatio+" >= 0.005")
+		clauses = append(clauses, "drops.drop_ratio is not null")
 	}
 	if searchClause := buildSearchClause(&args, filters.Query); searchClause != "" {
 		clauses = append(clauses, searchClause)
@@ -179,7 +179,7 @@ func catalogOrderSQL(sort string) string {
 	case "recommended":
 		return recommendedOrder + tieBreak
 	case "discount":
-		return discountRatio + " desc nulls last, " + recommendedOrder + tieBreak
+		return "drops.drop_ratio desc nulls last, " + recommendedOrder + tieBreak
 	case "newest":
 		return firstObservationOrder + recommendedOrder + tieBreak
 	case "price_asc":

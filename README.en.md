@@ -72,6 +72,20 @@ the lowest price recorded at any point in the window.
 [SQL predicate](apps/api-go/internal/catalog/collections.go) ·
 [TypeScript chart model](src/components/product-chart/chartData.ts)
 
+## Did the price actually drop?
+
+A game listed at CZK 349 against a suggested price of CZK 1,699 looks like
+a bargain. If the same shop sold it for CZK 199 yesterday, the price went up.
+
+For the [biggest price drops](https://www.deskovkylevne.com/deskove-hry?availability=available&price_movement=decreased&sort=discount),
+PostgreSQL requires evidence of the previous selling price on two distinct
+days for the same offer, edition and currency. Each drop has its own expiry,
+so a stalled scraper cannot keep an old deal on the homepage indefinitely.
+
+[Eligibility and expiry](infra/db/history/quality/discounts.sql) ·
+[Price review](infra/db/history/quality/quarantine.sql) ·
+[Boundary tests](tests/sql/price-drops.sql)
+
 ## Three engineering decisions
 
 PostgreSQL builds [daily history and catalog projections](docs/operations/data-refresh.md) after ingestion.

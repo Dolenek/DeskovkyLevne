@@ -58,6 +58,9 @@ test("homepage collections link to matching in-stock catalog results", async ({ 
     const params = new URL(route.request().url()).searchParams;
     requests.push(params);
     const rows = Array.from({ length: 5 }, (_, index) => ({
+      discount: params.get("sort") === "discount" ? {
+        reference: 599, percent: 17, type: "previous", changedAt: "2026-06-02", expiresAt: "2099-01-01",
+      } : null,
       ...baseCatalogRow, product_name_normalized: `game-${params.get("sort")}-${index}`,
       product_name: `Game ${index}`, metadata: { minPlayers: 2, maxPlayers: 4, minPlaytime: 30, maxPlaytime: 45 },
     }));
@@ -67,6 +70,9 @@ test("homepage collections link to matching in-stock catalog results", async ({ 
   await expect(page.getByRole("textbox")).toHaveCount(1);
   const cards = page.locator('main a[href^="/deskove-hry/game-"]');
   await expect(cards).toHaveCount(15);
+  const discounts = page.getByRole("region", { name: "Nejvíce zlevněné hry" });
+  await expect(discounts.getByTitle(/Zlevněno .* z 599/)).toHaveCount(5);
+  await expect(cards.first()).not.toContainText("%");
   expect(requests.every(params => params.get("availability") === "available" && params.get("view") === "cards")).toBe(true);
   await expect(cards.first()).toContainText(/od 499/);
   await expect(cards.first()).toContainText("2–4 hráči · 30–45 min");

@@ -29,8 +29,8 @@ func TestPriceHistoryQueryLimitsEachSellerIndependently(t *testing.T) {
 func TestRecentDiscountsQueryKeepsSellerGranularity(t *testing.T) {
 	assertQueryContains(t, recentDiscountsQuery, "product_name_normalized")
 	assertQueryContains(t, recentDiscountsQuery, "seller")
-	assertQueryContains(t, recentDiscountsQuery, "latest_price < previous_price")
-	assertQueryContains(t, recentDiscountsQuery, "latest_price < list_price_with_vat")
+	assertQueryContains(t, recentDiscountsQuery, "seller = drop_shop")
+	assertQueryContains(t, recentDiscountsQuery, "public.catalog_price_drops")
 }
 
 func TestIndexSellersInitializesHistory(t *testing.T) {

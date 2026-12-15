@@ -81,8 +81,8 @@ are null and price_points is empty. The cache distinguishes both projections.
 Recommended order prioritizes exact title or slug and then title prefix when
 searching. Within each group, priced in-stock offers lead, followed by other
 priced offers and then missing prices. More sellers break ties before name
-and slug. Discount order ranks the selected offer by descending relative
-savings and newest order by descending first recorded price date for the slug.
+and slug. Discount order ranks the selected offer by descending verified
+price drop and newest order by descending first recorded price date for the slug.
 Both put missing values last and use recommendation order to break ties.
 
 Name ordering is stable by product name and canonical slug. Price ordering applies
@@ -95,9 +95,13 @@ fallback count query.
 Catalog `q` uses the same 120-character limit as search suggestions.
 For a confirmed closed retailer the product detail retains seller history
 with null `latest_price` and `source_url`. It has no purchasable offer.
+Catalog, card and featured rows expose a nullable `discount` object with
+`type` (`previous`), `reference` (same currency), `percent` (integer),
+`changedAt` and `expiresAt` (timestamps). The `decreased` filter only includes
+[verified price drops](../domain/product-model.md#verified-price-drops).
 Catalog rows include `seller_count` and nullable `offer_seller`. Pricing and
 availability fields use the [selected offer](../domain/product-model.md#current-offer-presentation).
-Legacy summary relations return a null `offer_seller`.
+Legacy summary relations return null for both `offer_seller` and `discount`.
 
 ```json
 {
@@ -115,7 +119,7 @@ Returns `{ "rows": [...] }` with up to 12 distinct random in-stock products
 with prices. The optional `product_codes` allowlist uses catalog validation.
 Each row contains `product_name_normalized`, `product_name`, `currency_code`,
 `availability_label`, `latest_price`, `previous_price`, `list_price_with_vat`,
-`hero_image_url`, up to one entry in `category_tags`, and `seller_count`.
+`hero_image_url`, up to one entry in `category_tags`, `seller_count` and `discount`.
 
 Redis holds up to 100 candidates for five minutes per normalized allowlist.
 Concurrent misses share a database load. Without Redis the service samples
@@ -217,13 +221,16 @@ nested beneath that seller:
 Sellers are ordered with `tlamagames` and `tlamagase` first. History remains
 separate for every seller and is never merged into a synthetic series.
 
+The seller detail omits the list-price comparison (null) after 48 hours or when
+there is no higher list price. History points retain their own price context.
+
 ## Recent Discounts
 
 ### `GET /api/v1/discounts/recent`
 
-Returns a compact seller-level discount feed from `catalog_slug_seller_state`.
-Prices are compared only within the same seller. A row is eligible when the
-latest price is below its previous different price or below the list price.
+Returns verified price drops for all eligible sellers in descending order of
+the first recorded check at the new price. The `discount` object matches the
+catalog contract. A seller can qualify even when another offer wins the card.
 
 - `limit`: default `10`, capped at `100`
 
@@ -238,6 +245,8 @@ latest price is below its previous different price or below the list price.
       "currency_code": "CZK",
       "current_price": 799,
       "reference_price": 899,
+      "discount": {"type":"previous","reference":899,"percent":11,
+        "changedAt":"2026-07-11T15:26:17+02:00","expiresAt":"2026-07-13T15:26:17+02:00"},
       "source_url": "https://example.test/product",
       "changed_at": "2026-07-11 15:26:17+02"
     }
@@ -281,7 +290,7 @@ Current codes:
 
 Except for featured products, successful public read responses include `Cache-Control` with endpoint-specific
 freshness and stale-while-revalidate values. Server-side Redis keys use the
-`api-v4` namespace by default. Concurrent misses are coalesced without tying the
+`api-v5` namespace by default. Concurrent misses are coalesced without tying the
 shared load to the first caller's cancellation. JSON responses support gzip
 compression when requested by the client.
 

@@ -122,7 +122,7 @@ healthcheck passes. A standalone API can omit `REDIS_ADDR`; cache-backed
 endpoints then continue to work directly against PostgreSQL.
 
 ### API Cache Controls
-- `API_CACHE_NAMESPACE` (default `api-v4`)
+- `API_CACHE_NAMESPACE` (default `api-v5`)
 - `API_CACHE_TTL_CATALOG` (default `120s`)
 - `API_CACHE_TTL_SEARCH` (default `60s`)
 - `API_CACHE_TTL_PRODUCT` (default `300s`)

@@ -138,6 +138,7 @@ export const buildSeriesFromCatalogIndexRow = (
 
   return {
     slug,
+    discount: row.discount ?? null,
     language: typeof row.metadata?.gameLanguage === "string" ? row.metadata.gameLanguage : undefined,
     primaryProductCode: sellerEntry.productCode ?? null,
     label,

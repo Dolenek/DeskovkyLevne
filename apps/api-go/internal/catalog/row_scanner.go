@@ -37,6 +37,7 @@ func scanCatalogRow(rows pgxRows, row *Row, total *int64) error {
 		&row.PricePoints,
 		&row.CategoryTags,
 		&row.SellerCount,
+		&row.Discount,
 		total,
 	)
 }
