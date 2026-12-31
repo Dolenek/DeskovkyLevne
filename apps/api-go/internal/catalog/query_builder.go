@@ -51,6 +51,23 @@ join page on page.page_slug = listing.product_name_normalized
 order by ` + orderSQL + ";"
 }
 
+func buildPriceRangeQuery(relation string, facets Facets) (string, []any) {
+	where, args := buildWhere(relation, Filters{Facets: facets})
+	source := relation + " listing"
+	if strings.EqualFold(strings.TrimSpace(facets.PriceMovement), "decreased") {
+		source = listings(relation)
+	}
+
+	// Without an aggregate FILTER or an unnecessary join, PostgreSQL can
+	// find each bound from one end of the price index. An empty first scan
+	// needs no reverse scan, which can otherwise repeat every history check.
+	query := `select min(latest_price)::double precision,
+ case when min(latest_price) is not null then max(latest_price)::double precision end
+from (select latest_price, currency_code from ` + source + where + `) offers
+where currency_code = 'CZK';`
+	return query, args
+}
+
 const catalogRowsSelect = `
 select
   product_code,

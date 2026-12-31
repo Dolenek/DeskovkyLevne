@@ -108,5 +108,12 @@ for that page. This keeps images, parameters and history out of the optional
 count window. Homepage collections request only the first cards. For in-stock
 30-day lows, the API can check history in recommendation order and stop as
 soon as the preview is full.
+
+The price slider uses the same facets independently of page and price limits.
+It restricts matching offers to CZK before computing both bounds. Only the
+verified discount filter needs the price-drop join. PostgreSQL can read
+from each end of the price index and skip the second lookup if the first
+finds no qualifying price.
+
 The random game preview loads independently from the featured product pool. See
 [Frontend Runtime](../frontend/runtime.md) and [HTTP API](../api/http-api.md).

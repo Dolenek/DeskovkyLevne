@@ -55,3 +55,25 @@ func BenchmarkCatalogPages(b *testing.B) {
 		})
 	}
 }
+
+func BenchmarkCatalogPriceRange(b *testing.B) {
+	repo := benchmarkRepository(b)
+	for _, scenario := range []struct {
+		name   string
+		facets Facets
+	}{
+		{"All", Facets{}},
+		{"Available", Facets{Availability: "available"}},
+		{"Lows", Facets{Availability: "available", PriceMovement: "low_30d"}},
+	} {
+		b.Run(scenario.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				bounds, err := repo.FetchPriceRange(b.Context(), scenario.facets)
+				if err != nil || bounds.MinPrice == nil || bounds.MaxPrice == nil || *bounds.MinPrice > *bounds.MaxPrice {
+					b.Fatalf("expected populated CZK bounds, got %+v, error %v", bounds, err)
+				}
+			}
+		})
+	}
+}

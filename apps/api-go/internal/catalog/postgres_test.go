@@ -33,12 +33,27 @@ func TestPostgresCatalog(t *testing.T) {
 	checkCatalogPages(t, repo)
 	checkLowPriceDates(t, pool)
 	checkFeaturedPool(t, pool, repo)
+	checkFilteredPriceBounds(t, repo)
+}
+
+func checkFilteredPriceBounds(t *testing.T, repo *Repository) {
+	t.Helper()
+	facets := Facets{Availability: "available", ProductCodes: []string{"code-stock", "code-exact", "code-popular"}}
+	bounds, err := repo.FetchPriceRange(t.Context(), facets)
+	if err != nil || bounds.MinPrice == nil || bounds.MaxPrice == nil || *bounds.MinPrice != 800 || *bounds.MaxPrice != 800 {
+		t.Fatalf("expected the in-stock CZK price, got %+v, error %v", bounds, err)
+	}
+	for _, codes := range [][]string{{"code-popular"}, {"code-prefix"}, {"missing"}} {
+		bounds, err := repo.FetchPriceRange(t.Context(), Facets{ProductCodes: codes})
+		if err != nil || bounds.MinPrice != nil || bounds.MaxPrice != nil {
+			t.Errorf("expected empty bounds for %v, got %+v, error %v", codes, bounds, err)
+		}
+	}
 }
 
 func checkFeaturedPool(t *testing.T, pool *pgxpool.Pool, repo *Repository) {
 	t.Helper()
 	_, err := pool.Exec(t.Context(), `
-update pg_temp.catalog_slug_state set product_code = 'code-' || product_name_normalized;
 insert into pg_temp.catalog_slug_state (product_name_normalized, product_code, is_available, is_preorder, category_tags, updated_at)
 values ('unpriced', 'code-unpriced', true, false, '{}', now())`)
 	if err != nil {
@@ -93,7 +108,8 @@ union all values
   ('prefix','Game edition','game edition',false,1,'CZK',null,false,'{}',now()),
   ('stock','Z game','z game',true,1,'CZK',800,false,'{}',now()),
   ('popular','Y game','y game',true,3,'EUR',24.78,false,'{}',now()),
-  ('alias','Different','different game old',true,2,'EUR',2000,false,'{}',now());`)
+  ('alias','Different','different game old',true,2,'EUR',2000,false,'{}',now());
+update pg_temp.catalog_slug_state set product_code = 'code-' || product_name_normalized;`)
 	if err != nil {
 		t.Fatal(err)
 	}

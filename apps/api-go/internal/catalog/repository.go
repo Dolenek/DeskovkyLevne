@@ -83,13 +83,7 @@ func (r *Repository) FetchPriceRange(
 	ctx context.Context,
 	facets Facets,
 ) (PriceRange, error) {
-	whereSQL, args := buildWhere(r.summaryRelation, Filters{Facets: facets})
-	query := `
-select
-  min(latest_price) filter (where currency_code = 'CZK')::double precision,
-  max(latest_price) filter (where currency_code = 'CZK')::double precision
-from ` + listings(r.summaryRelation) + whereSQL + `;`
-
+	query, args := buildPriceRangeQuery(r.summaryRelation, facets)
 	var bounds PriceRange
 	if err := r.db.QueryRow(ctx, query, args...).Scan(
 		&bounds.MinPrice,

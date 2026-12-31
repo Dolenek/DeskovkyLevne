@@ -34,6 +34,26 @@ func TestLowPriceFilterRequiresSellerAwareState(t *testing.T) {
 	}
 }
 
+func TestPriceBoundsJoinOnlyRequiredEvidence(t *testing.T) {
+	for _, scenario := range []struct {
+		movement string
+		drops    bool
+		history  bool
+	}{
+		{"", false, false},
+		{"low_30d", false, true},
+		{" DECREASED ", true, false},
+	} {
+		facets := Facets{PriceMovement: scenario.movement, ProductCodes: []string{"stock"}}
+		query, args := buildPriceRangeQuery(defaultSummaryRelation, facets)
+		if strings.Contains(query, "public.catalog_price_drops") != scenario.drops ||
+			strings.Contains(query, "public.catalog_daily_price_history") != scenario.history ||
+			!strings.Contains(query, "where currency_code = 'CZK'") || len(args) != 1 {
+			t.Errorf("unexpected price bounds for %q: %s %v", scenario.movement, query, args)
+		}
+	}
+}
+
 func checkLowPriceDates(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
 	_, err := pool.Exec(t.Context(), `
@@ -85,6 +105,22 @@ func checkCollections(t *testing.T, pool *pgxpool.Pool) {
 		checkCollectionPage(t, pool, filters, scenario.want)
 		filters.OmitTotal = true
 		checkCollectionPage(t, pool, filters, scenario.want)
+	}
+	checkCollectionBounds(t, pool)
+}
+
+func checkCollectionBounds(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	for _, movement := range []string{"decreased", "low_30d"} {
+		facets := Facets{PriceMovement: movement}
+		query, args := buildPriceRangeQuery("catalog_slug_state", facets)
+		query = strings.ReplaceAll(query, "public.catalog_price_drops", "pg_temp.fixture_drops")
+		query = strings.ReplaceAll(query, "public.catalog_daily_price_history", "pg_temp.checks")
+		var lowest, highest float64
+		err := pool.QueryRow(t.Context(), query, args...).Scan(&lowest, &highest)
+		if err != nil || lowest != 800 || highest != 800 {
+			t.Errorf("%s: expected only the stock offer, got %v to %v, error %v", movement, lowest, highest, err)
+		}
 	}
 }
 
