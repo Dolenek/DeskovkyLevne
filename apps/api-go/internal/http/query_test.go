@@ -44,6 +44,21 @@ func TestParseListNormalizesAndDeduplicates(t *testing.T) {
 	}
 }
 
+func TestSharedFacetsKeepCatalogValidationOrderAndIgnorePageBoundsForMetadata(t *testing.T) {
+	values := url.Values{
+		"limit": {"0"}, "min_price": {"NaN"}, "product_codes": {strings.Repeat("x", maxProductCodeSize+1)},
+	}
+	if _, err := parseCatalogFilters(values, 200); err == nil || err.Error() != "limit must be a positive integer" {
+		t.Fatalf("unexpected first error: %v", err)
+	}
+	values.Set("product_codes", "A,a,A")
+	values.Set("categories", " PARTY ,detske,party")
+	facets, err := parsePriceRangeFilters(values)
+	if err != nil || strings.Join(facets.ProductCodes, ",") != "A,a" || strings.Join(facets.Categories, ",") != "party,detske" {
+		t.Fatalf("metadata filters: %#v (%v)", facets, err)
+	}
+}
+
 func TestCatalogValidationRejectsInvalidValues(t *testing.T) {
 	cases := []url.Values{
 		{"limit": []string{"invalid"}},

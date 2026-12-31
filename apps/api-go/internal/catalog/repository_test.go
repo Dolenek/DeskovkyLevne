@@ -42,14 +42,16 @@ func TestBuildWhereIncludesNewCatalogFilters(t *testing.T) {
 	minPrice := 200.0
 	maxPrice := 1500.0
 	whereSQL, args := buildWhere(Filters{
-		Availability:   "available",
-		MinPrice:       &minPrice,
-		MaxPrice:       &maxPrice,
-		Categories:     []string{"strategicka", "kooperativni"},
-		PlayerRanges:   []string{"2-4"},
-		PlaytimeRanges: []string{"30-60"},
-		AgeRatings:     []int{8},
-		PriceMovement:  "decreased",
+		MinPrice: &minPrice,
+		MaxPrice: &maxPrice,
+		Facets: Facets{
+			Availability:   "available",
+			Categories:     []string{"strategicka", "kooperativni"},
+			PlayerRanges:   []string{"2-4"},
+			PlaytimeRanges: []string{"30-60"},
+			AgeRatings:     []int{8},
+			PriceMovement:  "decreased",
+		},
 	})
 
 	expectedFragments := []string{
@@ -75,7 +77,9 @@ func TestBuildWhereIncludesNewCatalogFilters(t *testing.T) {
 
 func TestBuildWhereMapsCategorySlugsAcrossTagFields(t *testing.T) {
 	whereSQL, args := buildWhere(Filters{
-		Categories: []string{"fantasy", "ekonomicka", "custom"},
+		Facets: Facets{
+			Categories: []string{"fantasy", "ekonomicka", "custom"},
+		},
 	})
 
 	expectedFragments := []string{
@@ -97,9 +101,11 @@ func TestBuildWhereMapsCategorySlugsAcrossTagFields(t *testing.T) {
 
 func TestBuildWhereIncludesRangeFilterSemantics(t *testing.T) {
 	whereSQL, _ := buildWhere(Filters{
-		PlayerRanges:   []string{"1-2", "2-4", "4-plus"},
-		PlaytimeRanges: []string{"under-30", "30-60", "60-plus"},
-		AgeRatings:     []int{6, 10},
+		Facets: Facets{
+			PlayerRanges:   []string{"1-2", "2-4", "4-plus"},
+			PlaytimeRanges: []string{"under-30", "30-60", "60-plus"},
+			AgeRatings:     []int{6, 10},
+		},
 	})
 
 	expectedFragments := []string{
@@ -146,7 +152,7 @@ func TestBuildWhereUsesAllSearchTokensAgainstNameAndCode(t *testing.T) {
 }
 
 func TestBuildWhereFiltersProductCodesBeforePagination(t *testing.T) {
-	whereSQL, args := buildWhere(Filters{ProductCodes: []string{"A-1", "B-2"}})
+	whereSQL, args := buildWhere(Filters{Facets: Facets{ProductCodes: []string{"A-1", "B-2"}}})
 	if !strings.Contains(whereSQL, "product_code = any($1::text[])") {
 		t.Fatalf("expected product code filter in %s", whereSQL)
 	}

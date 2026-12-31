@@ -39,7 +39,7 @@ func searchCacheKey(query string, availability string, productCodes []string, li
 	)
 }
 
-func priceRangeCacheKey(filters catalog.PriceRangeFilters) string {
+func priceRangeCacheKey(filters catalog.Facets) string {
 	return fmt.Sprintf(
 		"price-range:%s:cats=%s:players=%s:playtime=%s:ages=%s:movement=%s:codes=%s",
 		normalizeAvailability(filters.Availability),

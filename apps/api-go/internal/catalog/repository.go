@@ -66,11 +66,9 @@ func (r *Repository) Search(
 		return []SuggestionRow{}, nil
 	}
 	filters := Filters{
-		Availability: availability,
-		ProductCodes: productCodes,
-		Query:        safeQuery,
-		Limit:        limit,
-		Offset:       0,
+		Facets: Facets{Availability: availability, ProductCodes: productCodes},
+		Query:  safeQuery,
+		Limit:  limit,
 	}
 	whereSQL, args := r.catalogWhere(filters)
 	querySQL, queryArgs := buildSearchQuery(
@@ -90,17 +88,9 @@ func (r *Repository) Search(
 
 func (r *Repository) FetchPriceRange(
 	ctx context.Context,
-	filters PriceRangeFilters,
+	facets Facets,
 ) (PriceRange, error) {
-	whereSQL, args := r.catalogWhere(Filters{
-		Availability:   filters.Availability,
-		Categories:     filters.Categories,
-		PlayerRanges:   filters.PlayerRanges,
-		PlaytimeRanges: filters.PlaytimeRanges,
-		AgeRatings:     filters.AgeRatings,
-		PriceMovement:  filters.PriceMovement,
-		ProductCodes:   filters.ProductCodes,
-	})
+	whereSQL, args := r.catalogWhere(Filters{Facets: facets})
 	query := `
 select
   min(latest_price) filter (where currency_code = 'CZK')::double precision,

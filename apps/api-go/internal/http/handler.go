@@ -18,8 +18,7 @@ type serviceContract interface {
 	Search(ctx context.Context, query string, availability string, productCodes []string, limit int) ([]catalog.SuggestionRow, error)
 	ProductDetail(ctx context.Context, slug string, historyPoints int) (snapshots.ProductDetail, error)
 	RecentDiscounts(ctx context.Context, limit int) ([]snapshots.RecentDiscount, error)
-	PriceRange(ctx context.Context, filters catalog.PriceRangeFilters) (catalog.PriceRange, error)
-	FilterOptions(ctx context.Context) (catalog.FilterOptions, error)
+	PriceRange(ctx context.Context, filters catalog.Facets) (catalog.PriceRange, error)
 	Ready(ctx context.Context) error
 }
 
@@ -102,7 +101,7 @@ func (h *Handler) SearchSuggest(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"rows": []any{}})
 		return
 	}
-	availability, validationErr := parseOptionalEnum(values.Get("availability"), "availability", supportedAvailabilities)
+	availability, validationErr := parseOptionalEnum(values, "availability")
 	if validationErr != nil {
 		writeValidationError(w, r, validationErr)
 		return
@@ -183,14 +182,9 @@ func (h *Handler) PriceRange(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, row)
 }
 
-func (h *Handler) FilterOptions(w http.ResponseWriter, r *http.Request) {
-	options, err := h.service.FilterOptions(r.Context())
-	if err != nil {
-		writeServiceError(w, r, err)
-		return
-	}
+func (h *Handler) FilterOptions(w http.ResponseWriter, _ *http.Request) {
 	setPublicCache(w, 600, 600)
-	writeJSON(w, http.StatusOK, options)
+	writeJSON(w, http.StatusOK, filterOptions)
 }
 
 func writeServiceError(w http.ResponseWriter, r *http.Request, err error) {

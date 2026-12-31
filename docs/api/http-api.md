@@ -258,8 +258,9 @@ catalog contract. A seller can qualify even when another offer wins the card.
 
 ### `GET /api/v1/meta/filter-options`
 
-Returns the supported filter values and display labels. This curated endpoint
-is the sole category-option source; raw category-tag counts are not exposed.
+Returns the supported filter values and display labels. The API validates
+catalog and price-range selections against these same curated values. Raw
+category-tag counts are omitted.
 
 ### `GET /api/v1/meta/price-range`
 

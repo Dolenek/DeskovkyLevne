@@ -39,7 +39,10 @@ func checkCollections(t *testing.T, pool *pgxpool.Pool) {
 		{"discount", "decreased", "stock"}, {"recommended", "low_30d", "stock"},
 		{"newest", "", "popular"}, {"recommended", "", "popular"},
 	} {
-		filters := Filters{Cards: true, Sort: scenario.sort, PriceMovement: scenario.movement, Availability: "available", Limit: 1}
+		filters := Filters{
+			Facets: Facets{PriceMovement: scenario.movement, Availability: "available"},
+			Cards:  true, Sort: scenario.sort, Limit: 1,
+		}
 		where, args := buildWhere(filters)
 		query, params := buildRowsQuery("catalog_slug_state", where, args, filters)
 		query = strings.ReplaceAll(query, "public.catalog_price_drops", "pg_temp.fixture_drops")

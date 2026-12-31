@@ -29,7 +29,7 @@ type catalogRepository interface {
 	Fetch(context.Context, catalog.Filters) ([]catalog.Row, int64, error)
 	FetchOverview(context.Context) (catalog.Overview, error)
 	Search(context.Context, string, string, []string, int) ([]catalog.SuggestionRow, error)
-	FetchPriceRange(context.Context, catalog.PriceRangeFilters) (catalog.PriceRange, error)
+	FetchPriceRange(context.Context, catalog.Facets) (catalog.PriceRange, error)
 }
 
 type snapshotRepository interface {

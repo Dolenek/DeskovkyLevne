@@ -29,24 +29,19 @@ type Row struct {
 }
 
 type Filters struct {
-	Cards          bool
-	Sort           string
-	Availability   string
-	MinPrice       *float64
-	MaxPrice       *float64
-	Categories     []string
-	PlayerRanges   []string
-	PlaytimeRanges []string
-	AgeRatings     []int
-	PriceMovement  string
-	ProductCodes   []string
-	Query          string
-	Limit          int
-	Offset         int
-	RandomSeed     *int64
+	Facets
+	Cards      bool
+	Sort       string
+	MinPrice   *float64
+	MaxPrice   *float64
+	Query      string
+	Limit      int
+	Offset     int
+	RandomSeed *int64
 }
 
-type PriceRangeFilters struct {
+// Facets restrict both the catalog and its price range, independently of page and price bounds.
+type Facets struct {
 	Availability   string
 	Categories     []string
 	PlayerRanges   []string

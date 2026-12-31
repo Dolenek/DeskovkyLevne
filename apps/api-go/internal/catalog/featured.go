@@ -22,7 +22,7 @@ type FeaturedRow struct {
 }
 
 func buildFeaturedQuery(relation string, productCodes []string, limit int) (string, []any) {
-	where, args := buildWhere(Filters{Availability: "available", ProductCodes: productCodes})
+	where, args := buildWhere(Filters{Facets: Facets{Availability: "available", ProductCodes: productCodes}})
 	query := `select product_name_normalized, product_name, currency_code, availability_label,
    latest_price::double precision, previous_price::double precision,
    list_price_with_vat::double precision, hero_image_url,

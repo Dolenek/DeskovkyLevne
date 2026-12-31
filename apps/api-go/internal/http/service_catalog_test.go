@@ -35,7 +35,7 @@ func TestCatalogCachesSuccessfulRepositoryResponse(t *testing.T) {
 		},
 	}
 	service := newTestService(repository, nil, cacheClient)
-	filters := catalog.Filters{Availability: "available", Limit: 20}
+	filters := catalog.Filters{Facets: catalog.Facets{Availability: "available"}, Limit: 20}
 
 	for range 2 {
 		rows, total, err := service.Catalog(context.Background(), filters)
@@ -137,7 +137,7 @@ func TestSearchAndPriceRangeForwardRepositoryInputs(t *testing.T) {
 		},
 		fetchPriceRange: func(
 			_ context.Context,
-			filters catalog.PriceRangeFilters,
+			filters catalog.Facets,
 		) (catalog.PriceRange, error) {
 			if filters.Availability != "preorder" || filters.Categories[0] != "fantasy" {
 				t.Fatalf("unexpected price filters: %#v", filters)
@@ -151,7 +151,7 @@ func TestSearchAndPriceRangeForwardRepositoryInputs(t *testing.T) {
 	if err != nil || len(rows) != 1 {
 		t.Fatalf("unexpected search result: %#v, %v", rows, err)
 	}
-	_, err = service.PriceRange(context.Background(), catalog.PriceRangeFilters{
+	_, err = service.PriceRange(context.Background(), catalog.Facets{
 		Availability: "preorder",
 		Categories:   []string{"fantasy"},
 	})
@@ -180,7 +180,7 @@ func TestServiceReadsExistingCacheEntries(t *testing.T) {
 	if err != nil || detail.ProductNameNormalized != "game" {
 		t.Fatalf("cached detail: %v, %v", detail, err)
 	}
-	bounds, err := service.PriceRange(t.Context(), catalog.PriceRangeFilters{})
+	bounds, err := service.PriceRange(t.Context(), catalog.Facets{})
 	if err != nil || bounds.MaxPrice == nil || *bounds.MaxPrice != 42 || cache.setCalls != 0 {
 		t.Fatalf("cached bounds: %v, %v, writes=%d", bounds, err, cache.setCalls)
 	}

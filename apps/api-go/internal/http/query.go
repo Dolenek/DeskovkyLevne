@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -20,68 +21,49 @@ const (
 	maxProductCodeSize = 120
 )
 
-var supportedCategories = stringSet("strategicka", "rodinna", "fantasy", "kooperativni", "ekonomicka", "party", "detske")
-var supportedAvailabilities = stringSet("available", "preorder")
-var supportedPlayerRanges = stringSet("1-2", "2-4", "4-plus")
-var supportedPlaytimeRanges = stringSet("under-30", "30-60", "60-plus")
-var supportedAgeRatings = stringSet("6", "8", "10", "12")
-var supportedPriceMovements = stringSet("decreased", "low_30d")
+var filterOptions = catalog.StaticFilterOptions()
 
-type commonFilters struct {
-	availability   string
-	categories     []string
-	playerRanges   []string
-	playtimeRanges []string
-	ageRatings     []int
-	priceMovement  string
+var allowedValues = map[string][]string{
+	"categories":     optionValues(filterOptions.Categories),
+	"availability":   optionValues(filterOptions.Availability),
+	"players":        optionValues(filterOptions.PlayerRanges),
+	"playtime":       optionValues(filterOptions.PlaytimeRanges),
+	"age":            optionValues(filterOptions.AgeRatings),
+	"price_movement": optionValues(filterOptions.PriceMovement),
+	"sort":           {"name", "price_asc", "price_desc", "recommended", "discount", "newest"},
+	"view":           {"cards"},
 }
 
-func parseCatalogFilters(
-	values url.Values,
-	maxPageSize int,
-) (catalog.Filters, error) {
-	common, err := parseCommonFilters(values)
+func optionValues(options []catalog.FilterOption) []string {
+	values := make([]string, len(options))
+	for i, option := range options {
+		values[i] = option.Value
+	}
+	return values
+}
+
+func parseCatalogFilters(values url.Values, maxPageSize int) (catalog.Filters, error) {
+	facets, err := parseFacets(values)
 	if err != nil {
 		return catalog.Filters{}, err
 	}
-	limit, err := parseBoundedInt(values, "limit", 20, maxPageSize)
-	if err != nil {
+	filters := catalog.Filters{Facets: facets}
+	if err := parsePageAndPrices(values, maxPageSize, &filters); err != nil {
 		return catalog.Filters{}, err
 	}
-	offset, err := parseOffset(values)
-	if err != nil {
+	if filters.RandomSeed, err = parseOptionalInt64(values, "random_seed"); err != nil {
 		return catalog.Filters{}, err
 	}
-	minPrice, err := parsePrice(values, "min_price")
-	if err != nil {
+	if filters.Query, err = validateSearchQuery(values.Get("q")); err != nil {
 		return catalog.Filters{}, err
 	}
-	maxPrice, err := parsePrice(values, "max_price")
-	if err != nil {
+	if filters.ProductCodes, err = parseProductCodes(values.Get("product_codes")); err != nil {
 		return catalog.Filters{}, err
 	}
-	if minPrice != nil && maxPrice != nil && *minPrice > *maxPrice {
-		return catalog.Filters{}, fmt.Errorf("min_price must not exceed max_price")
-	}
-	randomSeed, err := parseOptionalInt64(values, "random_seed")
-	if err != nil {
+	if filters.Sort, err = parseOptionalEnum(values, "sort"); err != nil {
 		return catalog.Filters{}, err
 	}
-	query, err := validateSearchQuery(values.Get("q"))
-	if err != nil {
-		return catalog.Filters{}, err
-	}
-	productCodes, err := parseProductCodes(values.Get("product_codes"))
-	if err != nil {
-		return catalog.Filters{}, err
-	}
-	sortOrder, err := parseOptionalEnum(values.Get("sort"), "sort", stringSet("name", "price_asc", "price_desc", "recommended", "discount", "newest"))
-	if err != nil {
-		return catalog.Filters{}, err
-	}
-	filters := buildCatalogFilters(common, minPrice, maxPrice, limit, offset, randomSeed, query, productCodes)
-	filters.Sort = sortOrder
-	view, err := parseOptionalEnum(values.Get("view"), "view", stringSet("cards"))
+	view, err := parseOptionalEnum(values, "view")
 	if err != nil {
 		return catalog.Filters{}, err
 	}
@@ -89,40 +71,35 @@ func parseCatalogFilters(
 	return filters, nil
 }
 
-func buildCatalogFilters(
-	common commonFilters,
-	minPrice *float64,
-	maxPrice *float64,
-	limit int,
-	offset int,
-	randomSeed *int64,
-	query string,
-	productCodes []string,
-) catalog.Filters {
-	return catalog.Filters{
-		Availability: common.availability, MinPrice: minPrice, MaxPrice: maxPrice,
-		Categories: common.categories, PlayerRanges: common.playerRanges,
-		PlaytimeRanges: common.playtimeRanges, AgeRatings: common.ageRatings,
-		PriceMovement: common.priceMovement, Query: query, ProductCodes: productCodes,
-		Limit: limit, Offset: offset, RandomSeed: randomSeed,
+func parsePageAndPrices(values url.Values, maxPageSize int, filters *catalog.Filters) error {
+	var err error
+	if filters.Limit, err = parseBoundedInt(values, "limit", 20, maxPageSize); err != nil {
+		return err
 	}
+	if filters.Offset, err = parseOffset(values); err != nil {
+		return err
+	}
+	if filters.MinPrice, err = parsePrice(values, "min_price"); err != nil {
+		return err
+	}
+	if filters.MaxPrice, err = parsePrice(values, "max_price"); err != nil {
+		return err
+	}
+	if filters.MinPrice != nil && filters.MaxPrice != nil && *filters.MinPrice > *filters.MaxPrice {
+		return fmt.Errorf("min_price must not exceed max_price")
+	}
+	return nil
 }
 
-func parsePriceRangeFilters(values url.Values) (catalog.PriceRangeFilters, error) {
-	common, err := parseCommonFilters(values)
+func parsePriceRangeFilters(values url.Values) (catalog.Facets, error) {
+	facets, err := parseFacets(values)
 	if err != nil {
-		return catalog.PriceRangeFilters{}, err
+		return catalog.Facets{}, err
 	}
-	productCodes, err := parseProductCodes(values.Get("product_codes"))
-	if err != nil {
-		return catalog.PriceRangeFilters{}, err
+	if facets.ProductCodes, err = parseProductCodes(values.Get("product_codes")); err != nil {
+		return catalog.Facets{}, err
 	}
-	return catalog.PriceRangeFilters{
-		Availability: common.availability, Categories: common.categories,
-		PlayerRanges: common.playerRanges, PlaytimeRanges: common.playtimeRanges,
-		AgeRatings: common.ageRatings, PriceMovement: common.priceMovement,
-		ProductCodes: productCodes,
-	}, nil
+	return facets, nil
 }
 
 func parseProductCodes(raw string) ([]string, error) {
@@ -150,29 +127,26 @@ func parseProductCodes(raw string) ([]string, error) {
 	return result, nil
 }
 
-func parseCommonFilters(values url.Values) (commonFilters, error) {
-	availability, err := parseOptionalEnum(values.Get("availability"), "availability", supportedAvailabilities)
-	if err != nil {
-		return commonFilters{}, err
+func parseFacets(values url.Values) (catalog.Facets, error) {
+	var facets catalog.Facets
+	var err error
+	if facets.Availability, err = parseOptionalEnum(values, "availability"); err != nil {
+		return catalog.Facets{}, err
 	}
-	categories, err := parseEnumList(values.Get("categories"), "categories", supportedCategories)
-	if err != nil {
-		return commonFilters{}, err
+	if facets.Categories, err = parseEnumList(values, "categories"); err != nil {
+		return catalog.Facets{}, err
 	}
-	players, err := parseEnumList(values.Get("players"), "players", supportedPlayerRanges)
-	if err != nil {
-		return commonFilters{}, err
+	if facets.PlayerRanges, err = parseEnumList(values, "players"); err != nil {
+		return catalog.Facets{}, err
 	}
-	playtime, err := parseEnumList(values.Get("playtime"), "playtime", supportedPlaytimeRanges)
-	if err != nil {
-		return commonFilters{}, err
+	if facets.PlaytimeRanges, err = parseEnumList(values, "playtime"); err != nil {
+		return catalog.Facets{}, err
 	}
-	ages, err := parseAgeRatings(values.Get("age"))
-	if err != nil {
-		return commonFilters{}, err
+	if facets.AgeRatings, err = parseAgeRatings(values); err != nil {
+		return catalog.Facets{}, err
 	}
-	movement, err := parseOptionalEnum(values.Get("price_movement"), "price_movement", supportedPriceMovements)
-	return commonFilters{availability, categories, players, playtime, ages, movement}, err
+	facets.PriceMovement, err = parseOptionalEnum(values, "price_movement")
+	return facets, err
 }
 
 func parseBoundedInt(values url.Values, key string, fallback int, maximum int) (int, error) {
@@ -184,10 +158,7 @@ func parseBoundedInt(values url.Values, key string, fallback int, maximum int) (
 	if err != nil || parsed < 1 {
 		return 0, fmt.Errorf("%s must be a positive integer", key)
 	}
-	if parsed > maximum {
-		return maximum, nil
-	}
-	return parsed, nil
+	return min(parsed, maximum), nil
 }
 
 func parseOffset(values url.Values) (int, error) {
@@ -226,21 +197,22 @@ func parseOptionalInt64(values url.Values, key string) (*int64, error) {
 	return &parsed, nil
 }
 
-func parseOptionalEnum(raw string, key string, allowed map[string]struct{}) (string, error) {
+func parseOptionalEnum(params url.Values, key string) (string, error) {
+	raw := params.Get(key)
 	normalized := strings.ToLower(strings.TrimSpace(raw))
 	if normalized == "" {
 		return "", nil
 	}
-	if _, exists := allowed[normalized]; !exists {
+	if !slices.Contains(allowedValues[key], normalized) {
 		return "", fmt.Errorf("unsupported %s value %q", key, raw)
 	}
 	return normalized, nil
 }
 
-func parseEnumList(raw string, key string, allowed map[string]struct{}) ([]string, error) {
-	values := parseList(raw)
+func parseEnumList(params url.Values, key string) ([]string, error) {
+	values := parseList(params.Get(key))
 	for _, value := range values {
-		if _, exists := allowed[value]; !exists {
+		if !slices.Contains(allowedValues[key], value) {
 			return nil, fmt.Errorf("unsupported %s value %q", key, value)
 		}
 	}
@@ -263,8 +235,8 @@ func parseList(raw string) []string {
 	return result
 }
 
-func parseAgeRatings(raw string) ([]int, error) {
-	values, err := parseEnumList(raw, "age", supportedAgeRatings)
+func parseAgeRatings(params url.Values) ([]int, error) {
+	values, err := parseEnumList(params, "age")
 	if err != nil {
 		return nil, err
 	}
@@ -301,12 +273,4 @@ func validateProductSlug(raw string) (string, error) {
 		return "", fmt.Errorf("slug must not exceed 200 characters")
 	}
 	return slug, nil
-}
-
-func stringSet(values ...string) map[string]struct{} {
-	result := make(map[string]struct{}, len(values))
-	for _, value := range values {
-		result[value] = struct{}{}
-	}
-	return result
 }

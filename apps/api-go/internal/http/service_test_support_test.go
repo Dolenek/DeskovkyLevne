@@ -15,7 +15,7 @@ type fakeCatalogRepository struct {
 	fetch           func(context.Context, catalog.Filters) ([]catalog.Row, int64, error)
 	fetchOverview   func(context.Context) (catalog.Overview, error)
 	search          func(context.Context, string, string, []string, int) ([]catalog.SuggestionRow, error)
-	fetchPriceRange func(context.Context, catalog.PriceRangeFilters) (catalog.PriceRange, error)
+	fetchPriceRange func(context.Context, catalog.Facets) (catalog.PriceRange, error)
 }
 
 func (repository *fakeCatalogRepository) Fetch(
@@ -52,7 +52,7 @@ func (repository *fakeCatalogRepository) Search(
 
 func (repository *fakeCatalogRepository) FetchPriceRange(
 	ctx context.Context,
-	filters catalog.PriceRangeFilters,
+	filters catalog.Facets,
 ) (catalog.PriceRange, error) {
 	if repository.fetchPriceRange == nil {
 		return catalog.PriceRange{}, nil

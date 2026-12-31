@@ -70,7 +70,7 @@ func checkSuggestionRanking(t *testing.T, ctx context.Context, repo *Repository)
 
 func checkPriceCurrencies(t *testing.T, ctx context.Context, repo *Repository) {
 	t.Helper()
-	bounds, err := repo.FetchPriceRange(ctx, PriceRangeFilters{})
+	bounds, err := repo.FetchPriceRange(ctx, Facets{})
 	if err != nil {
 		t.Fatal(err)
 	}

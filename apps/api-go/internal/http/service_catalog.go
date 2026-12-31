@@ -35,15 +35,11 @@ func (s *Service) Search(
 	return result.Rows, err
 }
 
-func (s *Service) PriceRange(ctx context.Context, filters catalog.PriceRangeFilters) (catalog.PriceRange, error) {
+func (s *Service) PriceRange(ctx context.Context, filters catalog.Facets) (catalog.PriceRange, error) {
 	result, err := fetchCached(ctx, s, "price-range", priceRangeCacheKey(filters), s.cacheTTL.PriceRange,
 		func(loadCtx context.Context) (priceRangeResponse, error) {
 			row, err := s.catalogRepo.FetchPriceRange(loadCtx, filters)
 			return priceRangeResponse{Row: row}, err
 		})
 	return result.Row, err
-}
-
-func (s *Service) FilterOptions(_ context.Context) (catalog.FilterOptions, error) {
-	return catalog.StaticFilterOptions(), nil
 }

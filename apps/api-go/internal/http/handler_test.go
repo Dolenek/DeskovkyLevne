@@ -18,7 +18,7 @@ type fakeService struct {
 	search          func(ctx context.Context, query string, availability string, productCodes []string, limit int) ([]catalog.SuggestionRow, error)
 	productDetail   func(ctx context.Context, slug string, historyPoints int) (snapshots.ProductDetail, error)
 	recentDiscounts func(ctx context.Context, limit int) ([]snapshots.RecentDiscount, error)
-	priceRange      func(ctx context.Context, filters catalog.PriceRangeFilters) (catalog.PriceRange, error)
+	priceRange      func(ctx context.Context, filters catalog.Facets) (catalog.PriceRange, error)
 	ready           func(ctx context.Context) error
 }
 
@@ -75,16 +75,12 @@ func (f *fakeService) RecentDiscounts(
 
 func (f *fakeService) PriceRange(
 	ctx context.Context,
-	filters catalog.PriceRangeFilters,
+	filters catalog.Facets,
 ) (catalog.PriceRange, error) {
 	if f.priceRange != nil {
 		return f.priceRange(ctx, filters)
 	}
 	return catalog.PriceRange{}, nil
-}
-
-func (f *fakeService) FilterOptions(_ context.Context) (catalog.FilterOptions, error) {
-	return catalog.StaticFilterOptions(), nil
 }
 
 func (f *fakeService) Ready(ctx context.Context) error {
@@ -94,10 +90,22 @@ func (f *fakeService) Ready(ctx context.Context) error {
 	return nil
 }
 
+func TestFilterOptionsMatchPublishedCatalogValues(t *testing.T) {
+	recorder := httptest.NewRecorder()
+	NewHandler(nil, 200).FilterOptions(recorder, httptest.NewRequest(http.MethodGet, "/api/v1/meta/filter-options", nil))
+	if recorder.Code != http.StatusOK || recorder.Header().Get("Cache-Control") != "public, max-age=600, stale-while-revalidate=600" {
+		t.Fatalf("unexpected metadata response: %d %v", recorder.Code, recorder.Header())
+	}
+	expected, err := json.Marshal(catalog.StaticFilterOptions())
+	if err != nil || recorder.Body.String() != string(expected)+"\n" {
+		t.Fatalf("unexpected options: %s (%v)", recorder.Body, err)
+	}
+}
+
 func TestHandlerPriceRangeParsesFilters(t *testing.T) {
-	var captured catalog.PriceRangeFilters
+	var captured catalog.Facets
 	handler := NewHandler(&fakeService{
-		priceRange: func(_ context.Context, filters catalog.PriceRangeFilters) (catalog.PriceRange, error) {
+		priceRange: func(_ context.Context, filters catalog.Facets) (catalog.PriceRange, error) {
 			captured = filters
 			return catalog.PriceRange{
 				MinPrice: floatPtr(99),
