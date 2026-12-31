@@ -123,6 +123,9 @@ SEO canonical link with the resolved canonical slug.
   Empty or punctuation-only submissions open the unfiltered catalog.
 - Suggestion panels appear below the active search form so it remains usable
   on desktop and mobile.
+- Catalog cards and suggestions share image, price, currency, availability
+  and category parsing. Cards display the selected offer and can supplement
+  the seller's parameters with gameplay facts from catalog metadata.
 - Catalog cards use backend `seller_count` and do not render ratings,
   review counts, or favorite controls without backend data.
 - Locale switching affects static UI labels, number/date formatting, normalized

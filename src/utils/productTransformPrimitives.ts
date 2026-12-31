@@ -29,32 +29,20 @@ export const toNumericPrice = (price: unknown): number | null => {
   return Number.isFinite(numeric) ? Number(numeric.toFixed(2)) : null;
 };
 
-export const normalizeGalleryArray = (
-  value: ProductRow["gallery_image_urls"]
-): string[] => {
-  if (!value) {
-    return [];
+const galleryEntries = (value: string): unknown[] => {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (Array.isArray(parsed)) return parsed;
+  } catch {
+    // Older rows can contain a delimiter-separated list instead of JSON.
   }
-  if (Array.isArray(value)) {
-    return value
-      .map((entry) => typeof entry === "string" ? sanitizeImageUrl(entry) : null)
-      .filter((entry): entry is string => Boolean(entry));
-  }
-  if (typeof value === "string") {
-    try {
-      const parsed = JSON.parse(value) as unknown;
-      if (Array.isArray(parsed)) {
-        return parsed
-          .map((entry) => typeof entry === "string" ? sanitizeImageUrl(entry) : null)
-          .filter((entry): entry is string => Boolean(entry));
-      }
-    } catch {
-      // fall through to delimiter-based parsing
-    }
-    return value
-      .split(/[\n,;]/g)
-      .map((entry) => sanitizeImageUrl(entry))
-      .filter((entry): entry is string => Boolean(entry));
-  }
-  return [];
+  return value.split(/[\n,;]/g);
+};
+
+export const normalizeGalleryArray = (value: ProductRow["gallery_image_urls"]): string[] => {
+  const entries = typeof value === "string" ? galleryEntries(value) : value;
+  if (!Array.isArray(entries)) return [];
+  return entries
+    .map(entry => typeof entry === "string" ? sanitizeImageUrl(entry) : null)
+    .filter((entry): entry is string => Boolean(entry));
 };
