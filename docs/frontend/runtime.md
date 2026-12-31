@@ -187,6 +187,10 @@ SEO canonical link with the resolved canonical slug.
   Three or more use synchronized panels with a common timeline.
   Supplementary parameters and a price-freshness summary
   follow the chart and statistics.
+- Cards and product details read seller parameters from objects, lists, JSON
+  or plain text. Lists retain repeated names. In plain text, the last nonempty
+  value for each name wins. The `Herní kategorie` parameter supplies fallback
+  category tags when a card has no usable tags.
 - Product detail chart points prefer API `price_date` and fall back to
   `scraped_at` for raw snapshot-shaped rows.
 - The API client accepts compact seller histories and legacy rows. It retains
