@@ -98,7 +98,9 @@ SEO canonical link with the resolved canonical slug.
   Opening or restoring a results page does not prefetch suggestions.
 - The `/` key focuses the header search from non-editable page content. While
   suggestions are open, arrow keys move the highlighted suggestion and
-  `Escape` closes the overlay without clearing the query. Enter in any search
+  `Escape` dismisses pending or visible suggestions and returns focus to the
+  search field without clearing the query. Moving focus outside the header
+  and suggestions dismisses them without moving focus back. Enter in any search
   field always submits the current text, including after arrow navigation.
   Clicking a suggestion opens its product detail. Other buttons retain native
   keyboard activation.

@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 interface UseSearchOverlayKeyboardOptions {
   visible: boolean;
   resultCount: number;
-  onClose: () => void;
 }
 
 const nextIndex = (current: number, resultCount: number) =>
@@ -15,7 +14,6 @@ const previousIndex = (current: number, resultCount: number) =>
 export const useSearchOverlayKeyboard = ({
   visible,
   resultCount,
-  onClose,
 }: UseSearchOverlayKeyboardOptions) => {
   const [activeIndex, setActiveIndex] = useState(-1);
 
@@ -36,11 +34,6 @@ export const useSearchOverlayKeyboard = ({
       if (event.defaultPrevented || event.isComposing) return;
       if (!(event.target instanceof HTMLInputElement)) return;
       if (!event.target.closest('form[role="search"]')) return;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-        return;
-      }
       if (event.key === "ArrowDown") {
         event.preventDefault();
         setActiveIndex((current) => nextIndex(current, resultCount));
@@ -55,7 +48,7 @@ export const useSearchOverlayKeyboard = ({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, resultCount, visible]);
+  }, [resultCount, visible]);
 
   return { activeIndex, setActiveIndex };
 };

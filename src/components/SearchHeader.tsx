@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, type KeyboardEvent } from "react";
 import { AppHeader } from "./AppHeader";
 import { ProductSearchOverlay } from "./ProductSearchOverlay";
 import { useSearchHotkey } from "../hooks/useSearchHotkey";
@@ -14,34 +14,51 @@ interface SearchHeaderProps {
   activePath: string;
 }
 
-export const SearchHeader = (props: SearchHeaderProps) => {
-  const { t, locale } = useTranslation();
-  const search = useSearchOverlayState(Number(import.meta.env.VITE_SEARCH_MAX_SERIES ?? "60"), props.query);
-  const { setSearchActive } = search;
+const useHeaderSearch = (query?: string) => {
+  const search = useSearchOverlayState(Number(import.meta.env.VITE_SEARCH_MAX_SERIES ?? "60"), query);
+  const { setSearchActive, setSearchValue } = search;
   const inputRef = useRef<HTMLInputElement>(null);
   const activate = useCallback(() => setSearchActive(true), [setSearchActive]);
   useSearchHotkey({ inputRef, onActivate: activate });
+  const changeQuery = (value: string) => {
+    setSearchValue(value);
+    setSearchActive(Boolean(value.trim()));
+  };
+  const dismiss = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.nativeEvent.isComposing) return;
+    if (!search.suggestionsActive) return;
+    event.preventDefault();
+    inputRef.current?.focus();
+    setSearchActive(false);
+  };
+  return { ...search, inputRef, activate, changeQuery, dismiss };
+};
+
+export const SearchHeader = (props: SearchHeaderProps) => {
+  const { t, locale } = useTranslation();
+  const search = useHeaderSearch(props.query);
   return (
-    <>
+    <div className="contents" onKeyDown={search.dismiss} onBlur={event => {
+      if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) {
+        search.setSearchActive(false);
+      }
+    }}>
       <AppHeader
         onSearchSubmit={() => props.onNavigatePath(buildCatalogSearchPath(search.searchValue))}
         searchValue={search.searchValue}
-        onSearchChange={value => {
-          search.setSearchValue(value);
-          setSearchActive(Boolean(value.trim()));
-        }}
-        onSearchFocus={activate} searchInputRef={inputRef} onLogoClick={props.onNavigateHome}
+        onSearchChange={search.changeQuery}
+        onSearchFocus={search.activate} searchInputRef={search.inputRef} onLogoClick={props.onNavigateHome}
         onNavigatePath={props.onNavigatePath} activePath={props.activePath} t={t}
       />
       <ProductSearchOverlay
         visible={search.overlayVisible} loading={search.loading} error={search.error}
         results={search.overlayResults} query={search.debouncedQuery} locale={locale} t={t}
         onRetry={search.reload} onSelect={series => {
-          setSearchActive(false);
+          search.setSearchActive(false);
           props.onNavigateToProduct(series.slug);
         }}
-        onClose={() => setSearchActive(false)}
+        onClose={() => search.setSearchActive(false)}
       />
-    </>
+    </div>
   );
 };

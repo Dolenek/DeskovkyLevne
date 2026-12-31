@@ -8,6 +8,7 @@ interface UseSearchOverlayStateResult {
   searchValue: string;
   setSearchValue: (value: string) => void;
   setSearchActive: (value: boolean) => void;
+  suggestionsActive: boolean;
   overlayVisible: boolean;
   overlayResults: ProductSearchResult[];
   loading: boolean;
@@ -23,7 +24,8 @@ export const useSearchOverlayState = (
   const [searchActive, setSearchActive] = useState(false);
   const query = searchValue.trim();
   const debouncedQuery = useDebouncedValue(query, 400);
-  const overlayVisible = searchActive && query.length >= 2 && debouncedQuery.length >= 2;
+  const suggestionsActive = searchActive && query.length >= 2;
+  const overlayVisible = suggestionsActive && debouncedQuery.length >= 2;
   const waitingForInput = query !== debouncedQuery;
   const { results, loading, error, reload } = useCatalogSearch({
     query: overlayVisible && !waitingForInput ? query : "",
@@ -39,6 +41,7 @@ export const useSearchOverlayState = (
     searchValue,
     setSearchValue,
     setSearchActive,
+    suggestionsActive,
     overlayVisible,
     overlayResults,
     loading: waitingForInput || loading,

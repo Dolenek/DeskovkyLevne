@@ -67,8 +67,7 @@ const renderOverlayContent = (props: OverlayContentProps): ReactNode => {
   );
 };
 
-const useOverlay = ({ visible, onClose, ...contentProps }: ProductSearchOverlayProps) => {
-  const { results, loading, error } = contentProps;
+const useOverlay = ({ visible, results, loading, error }: ProductSearchOverlayProps) => {
   const top = useSearchOverlayPosition(visible);
   const { headerRef, hintsRef, listRef, panelRef, visibleResultLimit } =
     useDynamicSearchResultLimit({
@@ -82,7 +81,6 @@ const useOverlay = ({ visible, onClose, ...contentProps }: ProductSearchOverlayP
   const { activeIndex, setActiveIndex } = useSearchOverlayKeyboard({
     visible,
     resultCount: selectableCount,
-    onClose,
   });
 
   return { top, headerRef, hintsRef, listRef, panelRef, visibleResults, activeIndex, setActiveIndex };
