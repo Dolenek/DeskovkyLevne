@@ -1,9 +1,9 @@
 import { readCatalogSelection, type CatalogSelection } from "../../routing/catalogState";
 
-type ArrayKey = "categoryFilters" | "playerRangeFilters" | "playtimeRangeFilters" | "ageRatingFilters";
-export type SelectionAction =
-  | { type: "set"; changes: Partial<CatalogSelection>; keepPage?: boolean }
-  | { type: "toggle"; key: ArrayKey; value: string }
+export type MultiSelectKey = "categoryFilters" | "playerRangeFilters" | "playtimeRangeFilters" | "ageRatingFilters";
+type SelectionAction =
+  | { type: "set"; changes: Partial<CatalogSelection> }
+  | { type: "toggle"; key: MultiSelectKey; value: string }
   | { type: "remove"; key: string }
   | { type: "reset" };
 
@@ -11,7 +11,7 @@ const removeChip = (selection: CatalogSelection, key: string): CatalogSelection 
   if (key === "price") return { ...selection, priceFilter: { min: "", max: "" } };
   if (key.startsWith("availability-")) return { ...selection, availabilityFilter: "all" };
   if (key.startsWith("movement-")) return { ...selection, priceMovementFilter: null };
-  const groups: Record<string, ArrayKey> = {
+  const groups: Record<string, MultiSelectKey> = {
     category: "categoryFilters",
     players: "playerRangeFilters",
     playtime: "playtimeRangeFilters",
@@ -30,13 +30,8 @@ export const catalogSelectionReducer = (
 ): CatalogSelection => {
   if (action.type === "reset") return { ...readCatalogSelection(""), sort: selection.sort };
   if (action.type === "remove") return { ...removeChip(selection, action.key), pricePage: 1 };
-  if (action.type === "set")
-    return {
-      ...selection,
-      ...action.changes,
-      pricePage: action.keepPage ? (action.changes.pricePage ?? selection.pricePage) : 1,
-    };
-  const values = selection[action.key] as string[];
+  if (action.type === "set") return { ...selection, pricePage: 1, ...action.changes };
+  const values: string[] = selection[action.key];
   return {
     ...selection,
     pricePage: 1,

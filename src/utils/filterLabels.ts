@@ -1,13 +1,10 @@
 import type { TranslationKey } from "../i18n/translations";
 import type { Translator } from "../types/i18n";
+import type { FilterOptionsResponse } from "../services/api/types";
 
-export type FilterOptionGroup =
-  | "categories"
-  | "availability"
-  | "price_movement"
-  | "playtime_ranges";
+export type FilterOptionGroup = keyof FilterOptionsResponse;
 
-const FILTER_OPTION_KEYS: Record<FilterOptionGroup, Record<string, TranslationKey>> = {
+const FILTER_OPTION_KEYS: Partial<Record<FilterOptionGroup, Record<string, TranslationKey>>> = {
   categories: {
     party: "catalogChipParty",
     detske: "catalogChipKids",
@@ -38,6 +35,6 @@ export const translateFilterOptionLabel = (
   fallback: string,
   t: Translator
 ) => {
-  const key = FILTER_OPTION_KEYS[group][value];
+  const key = FILTER_OPTION_KEYS[group]?.[value];
   return key ? t(key) : fallback;
 };

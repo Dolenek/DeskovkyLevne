@@ -1,111 +1,39 @@
-import type {
-  ActiveFilterChip,
-  AgeRatingFilter,
-  AvailabilityFilter,
-  CategoryFilter,
-  PlayerRangeFilter,
-  PlaytimeRangeFilter,
-  PriceMovementFilter,
-} from "../../types/filters";
+import type { CatalogSelection } from "../../routing/catalogState";
+import type { FilterOptionsResponse } from "../../services/api/types";
+import type { ActiveFilterChip } from "../../types/filters";
 import type { Translator } from "../../types/i18n";
-import type { FilterOptionRow, FilterOptionsResponse } from "../../services/api/types";
 import { translateFilterOptionLabel } from "../../utils/filterLabels";
-
-type ActiveFilterSelection = {
-  availabilityFilter: AvailabilityFilter;
-  categoryFilters: CategoryFilter[];
-  playerRangeFilters: PlayerRangeFilter[];
-  playtimeRangeFilters: PlaytimeRangeFilter[];
-  ageRatingFilters: AgeRatingFilter[];
-  priceMovementFilter: PriceMovementFilter | null;
-};
-
-const findOptionLabel = (options: FilterOptionRow[], value: string) =>
-  options.find((option) => option.value === value)?.label ?? value;
-
-const translateOptionChipLabel = (groupKey: string, value: string, fallback: string, t: Translator) => {
-  if (groupKey === "category") {
-    return translateFilterOptionLabel("categories", value, fallback, t);
-  }
-  if (groupKey === "playtime") {
-    return translateFilterOptionLabel("playtime_ranges", value, fallback, t);
-  }
-  return fallback;
-};
-
-const buildOptionChips = <T extends string>(
-  groupKey: string,
-  values: T[],
-  options: FilterOptionRow[],
-  t: Translator,
-): ActiveFilterChip[] =>
-  values.map((value) => ({
-    key: `${groupKey}-${value}`,
-    label: translateOptionChipLabel(groupKey, value, findOptionLabel(options, value), t),
-  }));
-
-const buildPriceChip = (
-  priceRange: { min: number | null; max: number | null },
-  t: Translator,
-): ActiveFilterChip[] =>
-  priceRange.min !== null || priceRange.max !== null
-    ? [
-        {
-          key: "price",
-          label: `${priceRange.min ?? t("priceChipAny")} - ${priceRange.max ?? t("priceChipAny")} Kč`,
-        },
-      ]
-    : [];
-
-const buildAvailabilityChip = (
-  availabilityFilter: AvailabilityFilter,
-  filterOptions: FilterOptionsResponse,
-  t: Translator,
-): ActiveFilterChip[] =>
-  availabilityFilter === "all"
-    ? []
-    : [
-        {
-          key: `availability-${availabilityFilter}`,
-          label: translateFilterOptionLabel(
-            "availability",
-            availabilityFilter,
-            findOptionLabel(filterOptions.availability, availabilityFilter),
-            t,
-          ),
-        },
-      ];
-
-const buildPriceMovementChip = (
-  priceMovementFilter: PriceMovementFilter | null,
-  filterOptions: FilterOptionsResponse,
-  t: Translator,
-): ActiveFilterChip[] =>
-  priceMovementFilter
-    ? [
-        {
-          key: `movement-${priceMovementFilter}`,
-          label: translateFilterOptionLabel(
-            "price_movement",
-            priceMovementFilter,
-            findOptionLabel(filterOptions.price_movement, priceMovementFilter),
-            t,
-          ),
-        },
-      ]
-    : [];
+import type { NormalizedPriceRange } from "./searchPriceRange";
 
 export const buildActiveFilterChips = (
-  priceRange: { min: number | null; max: number | null },
-  filterOptions: FilterOptionsResponse,
+  { min, max }: NormalizedPriceRange,
+  options: FilterOptionsResponse,
   t: Translator,
-  filters: ActiveFilterSelection,
-): ActiveFilterChip[] => [
-  ...buildPriceChip(priceRange, t),
-  ...buildAvailabilityChip(filters.availabilityFilter, filterOptions, t),
-  ...buildOptionChips("category", filters.categoryFilters, filterOptions.categories, t),
-  ...buildOptionChips("players", filters.playerRangeFilters, filterOptions.player_ranges, t),
-  ...buildOptionChips("playtime", filters.playtimeRangeFilters, filterOptions.playtime_ranges, t),
-  ...buildOptionChips("age", filters.ageRatingFilters, filterOptions.age_ratings, t),
-  ...buildPriceMovementChip(filters.priceMovementFilter, filterOptions, t),
-];
+  selection: CatalogSelection,
+): ActiveFilterChip[] => {
+  const chips: ActiveFilterChip[] = [];
+  const append = (prefix: string, group: keyof FilterOptionsResponse, values: string[]) => {
+    for (const value of values) {
+      const fallback = options[group].find((option) => option.value === value)?.label ?? value;
+      chips.push({
+        key: `${prefix}-${value}`,
+        label: translateFilterOptionLabel(group, value, fallback, t),
+      });
+    }
+  };
+
+  if (min !== null || max !== null) {
+    chips.push({ key: "price", label: `${min ?? t("priceChipAny")} - ${max ?? t("priceChipAny")} Kč` });
+  }
+  if (selection.availabilityFilter !== "all") {
+    append("availability", "availability", [selection.availabilityFilter]);
+  }
+  append("category", "categories", selection.categoryFilters);
+  append("players", "player_ranges", selection.playerRangeFilters);
+  append("playtime", "playtime_ranges", selection.playtimeRangeFilters);
+  append("age", "age_ratings", selection.ageRatingFilters);
+  if (selection.priceMovementFilter) {
+    append("movement", "price_movement", [selection.priceMovementFilter]);
+  }
+  return chips;
+};

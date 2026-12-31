@@ -3,7 +3,6 @@ import { useDialogFocus } from "../../hooks/useDialogFocus";
 
 interface MobileFiltersDrawerProps extends FiltersPanelProps {
   open: boolean;
-  closeLabel: string;
   resultCount: number;
   loading: boolean;
   onClose: () => void;
@@ -11,7 +10,6 @@ interface MobileFiltersDrawerProps extends FiltersPanelProps {
 
 export const MobileFiltersDrawer = ({
   open,
-  closeLabel,
   resultCount,
   loading,
   onClose,
@@ -20,6 +18,7 @@ export const MobileFiltersDrawer = ({
   const dialogRef = useDialogFocus(open, onClose);
   if (!open) return null;
   const { t } = filterPanelProps;
+  const closeLabel = t("filtersClose");
   return (
     <div className="fixed inset-0 z-[60] flex lg:hidden">
       <button

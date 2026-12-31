@@ -105,7 +105,8 @@ SEO canonical link with the resolved canonical slug.
   mobile filter drawer. Only mobile displays the drawer button. The drawer locks body
   scrolling, traps focus, closes with Escape, restores trigger focus, and has a
   fixed results button displaying the current count when loaded.
-- Active filter chips remove individual filters. Clearing filters preserves the
+- The sidebar, drawer, shortcuts and active chips share the URL selection.
+  Active filter chips remove individual filters. Clearing filters preserves the
   query and sort. Pagination uses a moving five-page window and scrolls to the
   new results; there is no separate load-more control.
 - Catalog sorting defaults to recommended. Name, newest, discount and price
@@ -150,6 +151,8 @@ SEO canonical link with the resolved canonical slug.
   Each displays up to five cards on desktop or four below the desktop breakpoint.
   Empty sections are omitted. Each section links to its filtered catalog. See [eligibility](../domain/product-model.md#search-and-filtering-semantics).
 - Filtered catalog sends price range, availability, discounted state, player-count buckets, playtime buckets, age buckets, and canonical category slugs to the API for server-side filtering.
+- The grid and slider request the same sorted filter values. The price-range
+  request excludes the query, price inputs, sort order and page.
 - Manual price bounds are normalized to non-negative values before API calls.
   Reversed bounds are ordered from lower to higher, and the normalized values
   are written back to both inputs when either input loses focus. For spans over

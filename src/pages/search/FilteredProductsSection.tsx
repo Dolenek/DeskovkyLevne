@@ -2,32 +2,22 @@ import { useEffect, useRef } from "react";
 import { EmptyState, ErrorState } from "../../components/AsyncStates";
 import { ProductTile } from "../../components/ProductTile";
 import { CatalogSkeleton } from "../../components/skeleton";
-import type { TranslationHook } from "../../hooks/useTranslation";
-import type { ActiveFilterChip } from "../../types/filters";
-import type { ProductSeries } from "../../types/product";
+import { useTranslation } from "../../hooks/useTranslation";
+import type { CatalogFilters, CatalogResults } from "./useSearchPageState";
 import { CatalogPagination } from "./CatalogPagination";
 import { ActiveFilters } from "./ActiveFilters";
 import { CATALOG_PAGE_SIZE } from "../../routing/catalogState";
 
-export interface FilteredProductsSectionProps {
-  query?: string;
-  series: ProductSeries[];
-  total: number;
-  loading: boolean;
-  error: string | null;
-  reload: () => void;
-  locale: TranslationHook["locale"];
-  t: TranslationHook["t"];
-  activeFilterChips: ActiveFilterChip[];
-  page: number;
-  onResetFilters: () => void;
-  onRemoveFilter: (key: string) => void;
-  onPageChange: (page: number) => void;
-  onNavigateToSeries: (series: ProductSeries) => void;
+interface FilteredProductsSectionProps {
+  query: string;
+  filters: CatalogFilters;
+  results: CatalogResults;
+  onProductNavigate: (slug: string) => void;
 }
 
-const CatalogResults = (props: FilteredProductsSectionProps) => {
-  const { loading, error, reload, t, total, query, series, locale, onNavigateToSeries } = props;
+const ProductGrid = ({ results, query, onProductNavigate }: FilteredProductsSectionProps) => {
+  const { t, locale } = useTranslation();
+  const { loading, error, reload, total, series } = results;
   if (loading) return <CatalogSkeleton itemCount={CATALOG_PAGE_SIZE} />;
   if (error) return <ErrorState message={t("errorTitle")} retryLabel={t("retry")} onRetry={reload} />;
   if (total === 0)
@@ -40,7 +30,7 @@ const CatalogResults = (props: FilteredProductsSectionProps) => {
           series={entry}
           locale={locale}
           t={t}
-          onNavigate={() => onNavigateToSeries(entry)}
+          onNavigate={() => onProductNavigate(entry.slug)}
         />
       ))}
     </div>
@@ -48,7 +38,9 @@ const CatalogResults = (props: FilteredProductsSectionProps) => {
 };
 
 export const FilteredProductsSection = (props: FilteredProductsSectionProps) => {
-  const { total, loading, error, page, activeFilterChips, onRemoveFilter, onResetFilters, t, locale } = props;
+  const { t, locale } = useTranslation();
+  const { total, loading, error } = props.results;
+  const { chips, remove, reset, selection: { pricePage } } = props.filters;
   const Heading = props.query ? "h2" : "h1";
   const count = Math.max(1, Math.ceil(total / CATALOG_PAGE_SIZE));
   const { sectionRef, changePage } = useCatalogPaginationScroll(props, count);
@@ -58,7 +50,7 @@ export const FilteredProductsSection = (props: FilteredProductsSectionProps) => 
       aria-busy={loading}
       className="flex scroll-mt-36 flex-col gap-4 lg:scroll-mt-24"
     >
-      <ActiveFilters chips={activeFilterChips} onRemove={onRemoveFilter} onReset={onResetFilters} t={t} />
+      <ActiveFilters chips={chips} onRemove={remove} onReset={reset} t={t} />
       {!loading && !error ? (
         <Heading aria-live="polite" className="text-xl font-semibold">
           {t(props.query ? "catalogMatches" : "catalogTitle", {
@@ -66,30 +58,32 @@ export const FilteredProductsSection = (props: FilteredProductsSectionProps) => 
           })}
         </Heading>
       ) : null}
-      <CatalogResults {...props} />
+      <ProductGrid {...props} />
       {!loading && !error ? (
-        <CatalogPagination page={page} count={count} onChange={changePage} t={t} />
+        <CatalogPagination page={pricePage} count={count} onChange={changePage} t={t} />
       ) : null}
     </section>
   );
 };
 
 const useCatalogPaginationScroll = (
-  { loading, error, page, onPageChange }: FilteredProductsSectionProps,
+  { results, filters }: FilteredProductsSectionProps,
   count: number,
 ) => {
+  const { loading, error } = results;
+  const { selection: { pricePage: page }, setPage } = filters;
   const sectionRef = useRef<HTMLElement>(null);
   const shouldScroll = useRef(false);
   useEffect(() => {
-    if (!loading && !error && page > count) onPageChange(count);
+    if (!loading && !error && page > count) setPage(count);
     if (!loading && shouldScroll.current) {
       sectionRef.current?.scrollIntoView({ block: "start" });
       shouldScroll.current = false;
     }
-  }, [loading, error, page, count, onPageChange]);
+  }, [loading, error, page, count, setPage]);
   const changePage = (next: number) => {
     shouldScroll.current = true;
-    onPageChange(next);
+    setPage(next);
   };
   return { sectionRef, changePage };
 };

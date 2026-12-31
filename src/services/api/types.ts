@@ -77,7 +77,7 @@ export interface FilteredCatalogResult {
   total: number;
 }
 
-export interface FilterOptionRow {
+interface FilterOptionRow {
   value: string;
   label: string;
 }

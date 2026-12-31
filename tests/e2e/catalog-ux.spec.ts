@@ -50,3 +50,36 @@ test("mobile catalog has one search and a keyboard-accessible filter drawer", as
   await page.getByRole("combobox", { name: "Jazyk" }).selectOption("en");
   await expect(page.getByRole("combobox", { name: "Sort by" })).toBeVisible();
 });
+
+test("catalog and price bounds share sorted facets while the URL keeps the selection order", async ({ page }) => {
+  const pages = await mockSearchResults(page);
+  const ranges: URL[] = [];
+  await page.route("**/api/v1/meta/price-range**", route => {
+    ranges.push(new URL(route.request().url()));
+    return route.fulfill({ json: { min_price: 10, max_price: 1000 } });
+  });
+  await page.goto("/deskove-hry?q=hra&categories=rodinna,party&players=4-plus,1-2&min_price=55&page=2");
+  await expect(page.getByRole("slider").first()).toBeVisible();
+  const secondPage = page.getByRole("button", { name: "Stránka 2", exact: true });
+  await expect(secondPage).toHaveAttribute("aria-current", "page");
+  const facets = { categories: "party,rodinna", players: "1-2,4-plus" };
+  expect(Object.fromEntries(ranges.at(-1)!.searchParams)).toEqual(facets);
+  expect(Object.fromEntries(pages.at(-1)!.searchParams)).toMatchObject({
+    ...facets, q: "hra", offset: "24", min_price: "55",
+  });
+  expect(new URL(page.url()).searchParams.get("categories")).toBe("rodinna,party");
+
+  const initialRanges = ranges.length;
+  await page.getByRole("combobox", { name: "Řazení" }).selectOption("discount");
+  await expect.poll(() => pages.at(-1)?.searchParams.get("sort")).toBe("discount");
+  await page.getByRole("spinbutton").last().fill("899");
+  await expect.poll(() => pages.at(-1)?.searchParams.get("max_price")).toBe("899");
+  await secondPage.click();
+  await expect.poll(() => pages.at(-1)?.searchParams.get("offset")).toBe("24");
+  expect(ranges).toHaveLength(initialRanges);
+
+  await page.getByRole("button", { name: "Odebrat filtr 4-plus", exact: true }).click();
+  await expect.poll(() => ranges.at(-1)?.searchParams.get("players")).toBe("1-2");
+  await expect.poll(() => pages.at(-1)?.searchParams.get("players")).toBe("1-2");
+  expect(pages.at(-1)?.searchParams.get("offset")).toBe("0");
+});
