@@ -46,6 +46,7 @@ export const FilteredProductsSection = (props: FilteredProductsSectionProps) => 
   const { sectionRef, changePage } = useCatalogPaginationScroll(props, count);
   return (
     <section
+      id="catalog-results"
       ref={sectionRef}
       aria-busy={loading}
       className="flex scroll-mt-36 flex-col gap-4 lg:scroll-mt-24"

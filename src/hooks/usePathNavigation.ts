@@ -52,7 +52,7 @@ export const usePathNavigation = () => {
     if (options?.replace) {
       window.history.replaceState(window.history.state, "", normalized);
     } else {
-      saveScrollPosition();
+      saveScrollPosition(normalized);
       window.history.pushState({ scrollY: 0 }, "", normalized);
     }
     setPath(normalized);

@@ -1,5 +1,57 @@
 import { expect, test } from "playwright/test";
-import { mockSearchResults } from "./searchResultsMocks";
+import { productDetailResponseFromRows } from "./apiMocks";
+import { mockSearchResults, searchCatalogRows } from "./searchResultsMocks";
+
+test("Back resumes keyboard browsing at the game that opened the detail", async ({ page }) => {
+  await mockSearchResults(page);
+  await page.route("**/api/v1/products/*", route => route.fulfill({
+    json: productDetailResponseFromRows([searchCatalogRows[17]]),
+  }));
+  await page.goto("/deskove-hry?q=hra&sort=price_asc");
+  const card = page.locator('main a[href="/deskove-hry/ceska-hra-18"]');
+  await card.press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Česká hra 18");
+  await page.goBack();
+  await expect(card).toBeFocused();
+  await expect(card).toBeInViewport();
+  await page.keyboard.press("Tab");
+  await expect(page.locator('main a[href="/deskove-hry/ceska-hra-19"]')).toBeFocused();
+});
+
+test("delayed catalog results leave the user's new focus alone on Back", async ({ page }) => {
+  await mockSearchResults(page);
+  await page.goto("/deskove-hry");
+  const card = page.locator('main a[href="/deskove-hry/ceska-hra-1"]');
+  await card.press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Česká hra 01");
+  let releaseResults = () => {};
+  const pending = new Promise<void>(resolve => { releaseResults = resolve; });
+  await page.route("**/api/v1/catalog?*", async route => {
+    await pending;
+    await route.fallback();
+  });
+  await page.goBack();
+  await expect(page.getByRole("combobox", { name: "Řazení" })).toBeVisible();
+  const input = page.getByRole("textbox");
+  await input.focus();
+  releaseResults();
+  await expect(card).toBeVisible();
+  await expect(input).toBeFocused();
+});
+
+test("Back never focuses a replacement at a missing game's old position", async ({ page }) => {
+  await mockSearchResults(page);
+  await page.goto("/deskove-hry");
+  await page.locator('main a[href="/deskove-hry/ceska-hra-1"]').press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Česká hra 01");
+  await page.route("**/api/v1/catalog?*", route => route.fulfill({
+    json: { rows: [searchCatalogRows[1]], total: 1 },
+  }));
+  await page.goBack();
+  const replacement = page.locator('main a[href="/deskove-hry/ceska-hra-2"]');
+  await expect(replacement).toBeVisible();
+  await expect(replacement).not.toBeFocused();
+});
 
 test("URL restores selection, sorting, pagination and scroll after visiting a product", async ({ page }) => {
   const requests = await mockSearchResults(page);

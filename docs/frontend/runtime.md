@@ -8,7 +8,9 @@
   and browser Back/Forward restore the submitted query, filters, sort, and page.
   Catalog changes replace the current history entry; a new search starts a new
   entry. Browser history stores the scroll position and restores it after results
-  load. Invalid URL selections are normalized to supported values.
+  load. Back also returns keyboard focus to the opened catalog card if its
+  slug is still present and the visitor has not focused another control.
+  Invalid URL selections are normalized to supported values.
 - Product detail page: `/deskove-hry/:slug`
 - Unknown paths render an explicit not-found screen.
 

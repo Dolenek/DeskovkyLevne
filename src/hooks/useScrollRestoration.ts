@@ -1,7 +1,18 @@
 import { useLayoutEffect } from "react";
 
-export const saveScrollPosition = () => {
-  window.history.replaceState({ ...window.history.state, scrollY: window.scrollY }, "");
+export const saveScrollPosition = (destination: string | null = window.history.state?.returnHref) => {
+  const active = document.activeElement;
+  const returnHref = destination && active?.matches("#catalog-results a:focus-visible")
+    && active.getAttribute("href") === destination ? destination : null;
+  window.history.replaceState({ ...window.history.state, scrollY: window.scrollY, returnHref }, "");
+};
+
+const restoreCatalogFocus = (href: string) => {
+  if (document.activeElement !== document.body) return;
+  const card = document.querySelector<HTMLAnchorElement>(`#catalog-results a[href="${CSS.escape(href)}"]`);
+  if (!card) return;
+  const { top, bottom } = card.getBoundingClientRect();
+  card.focus({ preventScroll: bottom > 0 && top < window.innerHeight });
 };
 
 export const useScrollRestoration = (navigationKey: number) => {
@@ -9,11 +20,14 @@ export const useScrollRestoration = (navigationKey: number) => {
     const previousMode = window.history.scrollRestoration;
     window.history.scrollRestoration = "manual";
     const position = Math.max(0, Number(window.history.state?.scrollY) || 0);
+    const returnHref = window.history.state?.returnHref;
     let restored = false;
     const restore = () => {
-      if (restored || (position > 0 && document.querySelector('[aria-busy="true"]'))) return;
-      if (document.documentElement.scrollHeight - window.innerHeight < position) return;
+      if (restored) return;
+      if ((position > 0 || returnHref) && document.querySelector('[aria-busy="true"]')) return;
+      if (!returnHref && document.documentElement.scrollHeight - window.innerHeight < position) return;
       window.scrollTo({ top: position, behavior: "instant" });
+      if (returnHref) restoreCatalogFocus(returnHref);
       restored = true;
     };
     const stopObserving = observeScrollTarget(restore);
