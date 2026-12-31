@@ -34,7 +34,8 @@
    in-memory collaborators without changing endpoint behavior.
 5. API optionally serves cached responses from Redis with cancellation-safe
    singleflight cache-miss coalescing, cache diagnostics, and a versioned cache
-   namespace.
+   namespace. The shared cache loader discards partial repository results on
+   failure. Errors are returned to callers and never written to Redis.
    Featured requests share a cached candidate pool. Go samples each response
    separately. See [Featured products](../api/http-api.md#get-apiv1catalogfeatured).
 6. Product detail responses nest compact history below seller metadata; the

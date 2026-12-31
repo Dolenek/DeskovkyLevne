@@ -10,13 +10,10 @@ import (
 
 const singleflightLoadTimeout = 15 * time.Second
 
+// fetchCached always discards partial results on failure, including when the caller cancels.
 func fetchCached[T any](
-	ctx context.Context,
-	service *Service,
-	groupPrefix string,
-	cacheKey string,
-	ttl time.Duration,
-	load func(context.Context) (T, error),
+	ctx context.Context, service *Service, groupPrefix, cacheKey string,
+	ttl time.Duration, load func(context.Context) (T, error),
 ) (T, error) {
 	if cached, hit := readCache[T](ctx, service, cacheKey); hit {
 		log.Printf("component=cache key=%s source=redis result=hit", cacheKey)
@@ -24,33 +21,18 @@ func fetchCached[T any](
 	}
 
 	log.Printf("component=cache key=%s source=redis result=miss", cacheKey)
-	return fetchWithinSingleflight(ctx, service, groupPrefix, cacheKey, ttl, load)
-}
-
-func fetchWithinSingleflight[T any](
-	ctx context.Context,
-	service *Service,
-	groupPrefix string,
-	cacheKey string,
-	ttl time.Duration,
-	load func(context.Context) (T, error),
-) (T, error) {
-	singleflightKey := fmt.Sprintf("%s:%s", groupPrefix, cacheKey)
+	singleflightKey := groupPrefix + ":" + cacheKey
 	resultChannel := service.requests.DoChan(singleflightKey, func() (any, error) {
-		loadContext, cancel := context.WithTimeout(
-			context.WithoutCancel(ctx),
-			singleflightLoadTimeout,
-		)
+		loadContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), singleflightLoadTimeout)
 		defer cancel()
 		return loadOrReadCache(loadContext, service, cacheKey, ttl, load)
 	})
+	var zeroValue T
 	select {
 	case <-ctx.Done():
-		var zeroValue T
 		return zeroValue, ctx.Err()
 	case result := <-resultChannel:
 		if result.Err != nil {
-			var zeroValue T
 			return zeroValue, result.Err
 		}
 		if result.Shared {

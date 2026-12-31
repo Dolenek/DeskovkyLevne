@@ -102,8 +102,8 @@ type catalogResponse struct {
 	Total int64         `json:"total"`
 }
 
-type suggestionRowsResponse struct {
-	Rows []catalog.SuggestionRow `json:"rows"`
+type rowsResponse[Row any] struct {
+	Rows []Row `json:"rows"`
 }
 
 type productDetailCacheResponse struct {
@@ -112,8 +112,4 @@ type productDetailCacheResponse struct {
 
 type priceRangeResponse struct {
 	Row catalog.PriceRange `json:"row"`
-}
-
-type discountRowsResponse struct {
-	Rows []snapshots.RecentDiscount `json:"rows"`
 }

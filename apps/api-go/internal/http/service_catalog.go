@@ -6,101 +6,42 @@ import (
 	"tlamasite/apps/api-go/internal/catalog"
 )
 
-func (s *Service) Catalog(
-	ctx context.Context,
-	filters catalog.Filters,
-) ([]catalog.Row, int64, error) {
+func (s *Service) Catalog(ctx context.Context, filters catalog.Filters) ([]catalog.Row, int64, error) {
 	if filters.RandomSeed != nil {
 		return s.catalogRepo.Fetch(ctx, filters)
 	}
 
-	cacheKey := catalogCacheKey(filters)
-	payload, err := fetchCached[catalogResponse](
-		ctx,
-		s,
-		"catalog",
-		cacheKey,
-		s.cacheTTL.Catalog,
-		func(innerCtx context.Context) (catalogResponse, error) {
-			rows, total, fetchErr := s.catalogRepo.Fetch(innerCtx, filters)
-			if fetchErr != nil {
-				return catalogResponse{}, fetchErr
-			}
-			return catalogResponse{Rows: rows, Total: total}, nil
-		},
-	)
-	if err != nil {
-		return nil, 0, err
-	}
-	return payload.Rows, payload.Total, nil
+	page, err := fetchCached(ctx, s, "catalog", catalogCacheKey(filters), s.cacheTTL.Catalog,
+		func(loadCtx context.Context) (catalogResponse, error) {
+			rows, total, err := s.catalogRepo.Fetch(loadCtx, filters)
+			return catalogResponse{Rows: rows, Total: total}, err
+		})
+	return page.Rows, page.Total, err
 }
 
 func (s *Service) CatalogOverview(ctx context.Context) (catalog.Overview, error) {
-	return fetchCached[catalog.Overview](
-		ctx,
-		s,
-		"catalog-overview",
-		"catalog-overview",
-		s.cacheTTL.Catalog,
-		func(innerCtx context.Context) (catalog.Overview, error) {
-			return s.catalogRepo.FetchOverview(innerCtx)
-		},
-	)
+	return fetchCached(ctx, s, "catalog-overview", "catalog-overview", s.cacheTTL.Catalog, s.catalogRepo.FetchOverview)
 }
 
 func (s *Service) Search(
-	ctx context.Context,
-	query string,
-	availability string,
-	productCodes []string,
-	limit int,
+	ctx context.Context, query, availability string, productCodes []string, limit int,
 ) ([]catalog.SuggestionRow, error) {
-	cacheKey := searchCacheKey(query, availability, productCodes, limit)
-	payload, err := fetchCached[suggestionRowsResponse](
-		ctx,
-		s,
-		"search",
-		cacheKey,
-		s.cacheTTL.Search,
-		func(innerCtx context.Context) (suggestionRowsResponse, error) {
-			rows, fetchErr := s.catalogRepo.Search(
-				innerCtx, query, availability, productCodes, limit,
-			)
-			if fetchErr != nil {
-				return suggestionRowsResponse{}, fetchErr
-			}
-			return suggestionRowsResponse{Rows: rows}, nil
-		},
-	)
-	if err != nil {
-		return nil, err
-	}
-	return payload.Rows, nil
+	key := searchCacheKey(query, availability, productCodes, limit)
+	result, err := fetchCached(ctx, s, "search", key, s.cacheTTL.Search,
+		func(loadCtx context.Context) (rowsResponse[catalog.SuggestionRow], error) {
+			rows, err := s.catalogRepo.Search(loadCtx, query, availability, productCodes, limit)
+			return rowsResponse[catalog.SuggestionRow]{Rows: rows}, err
+		})
+	return result.Rows, err
 }
 
-func (s *Service) PriceRange(
-	ctx context.Context,
-	filters catalog.PriceRangeFilters,
-) (catalog.PriceRange, error) {
-	cacheKey := priceRangeCacheKey(filters)
-	payload, err := fetchCached[priceRangeResponse](
-		ctx,
-		s,
-		"price-range",
-		cacheKey,
-		s.cacheTTL.PriceRange,
-		func(innerCtx context.Context) (priceRangeResponse, error) {
-			row, fetchErr := s.catalogRepo.FetchPriceRange(innerCtx, filters)
-			if fetchErr != nil {
-				return priceRangeResponse{}, fetchErr
-			}
-			return priceRangeResponse{Row: row}, nil
-		},
-	)
-	if err != nil {
-		return catalog.PriceRange{}, err
-	}
-	return payload.Row, nil
+func (s *Service) PriceRange(ctx context.Context, filters catalog.PriceRangeFilters) (catalog.PriceRange, error) {
+	result, err := fetchCached(ctx, s, "price-range", priceRangeCacheKey(filters), s.cacheTTL.PriceRange,
+		func(loadCtx context.Context) (priceRangeResponse, error) {
+			row, err := s.catalogRepo.FetchPriceRange(loadCtx, filters)
+			return priceRangeResponse{Row: row}, err
+		})
+	return result.Row, err
 }
 
 func (s *Service) FilterOptions(_ context.Context) (catalog.FilterOptions, error) {

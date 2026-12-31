@@ -159,3 +159,29 @@ func TestSearchAndPriceRangeForwardRepositoryInputs(t *testing.T) {
 		t.Fatalf("price range: %v", err)
 	}
 }
+
+func TestServiceReadsExistingCacheEntries(t *testing.T) {
+	cache := newRecordingCache()
+	cache.values["test:suggest:game:available:codes=:12"] = `{"rows":[{"product_name":"Game"}]}`
+	cache.values["test:discounts:7"] = `{"rows":[{"seller":"a"}]}`
+	cache.values["test:product:game:points-per-seller=2"] = `{"detail":{"product_name_normalized":"game"}}`
+	cache.values["test:price-range::cats=:players=:playtime=:ages=:movement=:codes="] = `{"row":{"max_price":42}}`
+	service := newTestService(nil, nil, cache)
+
+	rows, err := service.Search(t.Context(), "Game", "available", nil, 12)
+	if err != nil || len(rows) != 1 || rows[0].ProductName == nil || *rows[0].ProductName != "Game" {
+		t.Fatalf("cached suggestions: %v, %v", rows, err)
+	}
+	drops, err := service.RecentDiscounts(t.Context(), 7)
+	if err != nil || len(drops) != 1 || drops[0].Seller != "a" {
+		t.Fatalf("cached discounts: %v, %v", drops, err)
+	}
+	detail, err := service.ProductDetail(t.Context(), "game", 2)
+	if err != nil || detail.ProductNameNormalized != "game" {
+		t.Fatalf("cached detail: %v, %v", detail, err)
+	}
+	bounds, err := service.PriceRange(t.Context(), catalog.PriceRangeFilters{})
+	if err != nil || bounds.MaxPrice == nil || *bounds.MaxPrice != 42 || cache.setCalls != 0 {
+		t.Fatalf("cached bounds: %v, %v, writes=%d", bounds, err, cache.setCalls)
+	}
+}

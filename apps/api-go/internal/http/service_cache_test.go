@@ -153,12 +153,12 @@ func TestFetchCachedDoesNotCacheLoaderErrors(t *testing.T) {
 	service := &Service{cacheClient: cacheClient, cacheNamespace: "test"}
 	loadError := errors.New("database unavailable")
 
-	_, err := fetchCached(
+	value, err := fetchCached(
 		context.Background(), service, "numbers", "answer", time.Minute,
-		func(context.Context) (int, error) { return 0, loadError },
+		func(context.Context) (int, error) { return 42, loadError },
 	)
-	if !errors.Is(err, loadError) {
-		t.Fatalf("unexpected loader error: %v", err)
+	if value != 0 || !errors.Is(err, loadError) {
+		t.Fatalf("failed load returned value=%d err=%v", value, err)
 	}
 	if cacheClient.setCalls != 0 {
 		t.Fatalf("failed load wrote cache %d times", cacheClient.setCalls)
