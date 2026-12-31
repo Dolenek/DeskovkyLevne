@@ -31,6 +31,7 @@ func TestPostgresCatalog(t *testing.T) {
 	checkPriceCurrencies(t, ctx, repo)
 	checkCollections(t, pool)
 	checkCatalogPages(t, repo)
+	checkLowPriceDates(t, pool)
 }
 
 func checkCatalogPages(t *testing.T, repo *Repository) {

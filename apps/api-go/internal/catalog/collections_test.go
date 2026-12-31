@@ -35,6 +35,32 @@ func TestLowPriceFilterRequiresSellerAwareState(t *testing.T) {
 	}
 }
 
+func checkLowPriceDates(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	_, err := pool.Exec(t.Context(), `
+insert into checks values
+ ('gap','a','CZK',current_date-2,100,100), ('gap','a','CZK',current_date-29,120,120),
+ ('gap','a','CZK',current_date+1,50,50),
+ ('rebound','a','CZK',current_date-3,100,100), ('rebound','a','CZK',current_date,100,110),
+ ('intraday','a','CZK',current_date-1,90,120), ('intraday','a','CZK',current_date,100,100),
+ ('flat','a','CZK',current_date-1,100,100), ('flat','a','CZK',current_date,100,100),
+ ('single','a','CZK',current_date,100,100),
+ ('expired','a','CZK',current_date-30,120,120), ('expired','a','CZK',current_date,100,100)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	condition := strings.ReplaceAll(lowPriceCondition, "public.catalog_daily_price_history", "pg_temp.checks")
+	query := `select ` + condition + ` from (select $1::text as product_name_normalized,
+ 'a' as offer_seller, 'CZK' as currency_code, 100::numeric as latest_price) listing`
+	for _, slug := range []string{"gap", "rebound", "intraday", "flat", "single", "expired", "missing"} {
+		var qualifies bool
+		err := pool.QueryRow(t.Context(), query, slug).Scan(&qualifies)
+		if err != nil || qualifies != (slug == "gap") {
+			t.Errorf("%s qualifies=%t, error %v", slug, qualifies, err)
+		}
+	}
+}
+
 func checkCollections(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
 	ctx := t.Context()

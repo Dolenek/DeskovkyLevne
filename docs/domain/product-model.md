@@ -115,8 +115,10 @@
 - The 30-day low filter compares the selected offer with daily checks for the
   same canonical slug, seller and currency from the database date minus 29 days
   through today. It requires two or more observed days, a higher closing price
-  and a latest closing price equal to the current price and the lowest recorded
-  intraday price. A source without a selected seller has no qualifying offers.
+  and a current price equal to the lowest intraday price. The last day that
+  closed at this price must be the last observed day in the window, even
+  when the shop skipped recent dates. A source without a selected seller has
+  no qualifying offers.
 - The first price date across shops determines when a game entered tracking.
   This date is independent of the latest refresh and the game’s release date.
 - Availability filters:

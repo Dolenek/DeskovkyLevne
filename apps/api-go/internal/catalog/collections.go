@@ -23,8 +23,8 @@ const firstObservationOrder = `(select history.price_date from public.catalog_da
  where history.canonical_product_id = listing.product_name_normalized
  order by history.price_date limit 1) desc nulls last, `
 
-// Require an actual higher price on another day and a recorded current low.
-// Comparisons never cross edition, seller or currency boundaries.
+// The last date that closed at the current price must also be the last
+// observed date. Date extrema avoid sorting or retaining the daily prices.
 const lowPriceCondition = `exists (
  select 1 from public.catalog_daily_price_history history
  where history.canonical_product_id = listing.product_name_normalized
@@ -32,9 +32,10 @@ const lowPriceCondition = `exists (
    and history.currency_code = listing.currency_code
    and history.price_date between current_date - 29 and current_date
  having min(history.min_price) = listing.latest_price
-    and count(distinct history.price_date) >= 2
+    and min(history.price_date) < max(history.price_date)
     and max(history.closing_price) > listing.latest_price
-    and (array_agg(history.closing_price order by history.price_date desc))[1] = listing.latest_price
+    and max(history.price_date) filter (where history.closing_price = listing.latest_price)
+        = max(history.price_date)
 )`
 
 func priceMovementClause(relation, movement string) string {
