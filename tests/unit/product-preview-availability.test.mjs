@@ -10,15 +10,43 @@ const labels = ["Není skladem", "Not in stock", "Out of stock", "Není&nbsp;skl
 const expected = ["OutOfStock", "OutOfStock", "OutOfStock", "OutOfStock",
   "InStock", "PreOrder", "PreOrder", undefined];
 
-const previewClient = () => ({
+const catalogClient = (products, sellers) => ({
   from(tableName) {
     return { select() { return this; }, order() { return this; }, async range() {
-      const product = { product_name_normalized: "game", product_name: "Game" };
-      return { data: tableName === "catalog_slug_state" ? [product] : labels.map((label, index) => ({
-        ...product, seller: `shop-${index}`, latest_price: 0, availability_label: label,
-      })), error: null };
+      return { data: tableName === "catalog_slug_state" ? products : sellers, error: null };
     } };
   },
+});
+
+const previewClient = () => {
+  const product = { product_name_normalized: "game", product_name: "Game" };
+  return catalogClient([product], labels.map((label, index) => ({
+    ...product, seller: `shop-${index}`, latest_price: 0, availability_label: label,
+  })));
+};
+
+test("each preview formats its offer using the right currency and amount", async () => {
+  const examples = [
+    ["first", "CZK", 1234.5, "1 234,50 Kč"],
+    ["euro", "EUR", 0, "0,00 €"],
+    ["fallback", null, 499, "499,00 Kč"],
+  ];
+  const products = examples.map(([slug]) => ({ product_name_normalized: slug, product_name: slug }));
+  const sellers = examples.map(([slug, currency, price]) => ({
+    product_name_normalized: slug, seller: "tlamagames", availability_label: "Skladem",
+    currency_code: currency, latest_price: price,
+  }));
+  const directory = await mkdtemp(join(tmpdir(), "product-preview-"));
+  try {
+    await generateProductPreviewPages({
+      client: catalogClient(products, sellers), distDir: directory,
+      shellHtml: "<html><head></head><body></body></html>", siteUrl: "https://example.com",
+    });
+    for (const [slug, , , priceText] of examples) {
+      const html = await readFile(join(directory, "deskove-hry", slug, "index.html"), "utf8");
+      assert.ok(html.includes(`Nejlevněji aktuálně ${priceText}.`));
+    }
+  } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
 test("generated product HTML preserves prices and correct availability for every seller", async () => {

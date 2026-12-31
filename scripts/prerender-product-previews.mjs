@@ -72,11 +72,19 @@ export const toFinitePrice = (value) => {
   return Number.isFinite(numericValue) && numericValue >= 0 ? numericValue : null;
 };
 
-const formatPrice = (value, currency) => new Intl.NumberFormat("cs-CZ", {
-  style: "currency",
-  currency: currency || "CZK",
-  maximumFractionDigits: 2,
-}).format(value);
+const priceFormatters = new Map();
+
+const formatPrice = (value, currency) => {
+  const code = currency || "CZK";
+  if (!priceFormatters.has(code)) {
+    priceFormatters.set(code, new Intl.NumberFormat("cs-CZ", {
+      style: "currency",
+      currency: code,
+      maximumFractionDigits: 2,
+    }));
+  }
+  return priceFormatters.get(code).format(value);
+};
 
 const productLabel = (productRow) =>
   productRow.product_name?.trim() ||

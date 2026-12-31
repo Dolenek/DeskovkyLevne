@@ -149,7 +149,8 @@ origin are rewritten to `VITE_SITE_URL`, or to
 Graph, and JSON-LD URLs therefore never retain the local prerender host;
 relative asset URLs are unchanged. Product preview prices accept only finite,
 non-negative numeric values. Missing or invalid prices are omitted, while a
-numeric zero remains valid.
+numeric zero remains valid. The build reuses one Czech number formatter per
+currency for the preview descriptions, defaulting to CZK for a missing code.
 
 ## Backend Deployment (Go API)
 - Service code: `apps/api-go`
