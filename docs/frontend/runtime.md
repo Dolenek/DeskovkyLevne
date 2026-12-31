@@ -106,6 +106,9 @@ SEO canonical link with the resolved canonical slug.
   dynamically renders the number of rows that fit in the viewport minus one.
 - Frontend search strips diacritics, treats punctuation and special characters
   as spaces, lowercases the query, and sends a compact token string to the API.
+- The catalog's first Tab stop is a skip link that appears on focus. It moves
+  focus to the results, including any active filter chips, without adding a
+  browser history entry.
 - Catalog has one search field in the shared header, a sort selector, wrapping
   category shortcuts, a desktop sidebar that scrolls with the page, and a
   mobile filter drawer. Only mobile displays the drawer button. The drawer locks body

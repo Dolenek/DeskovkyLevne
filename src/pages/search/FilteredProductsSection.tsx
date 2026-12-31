@@ -47,9 +47,11 @@ export const FilteredProductsSection = (props: FilteredProductsSectionProps) => 
   return (
     <section
       id="catalog-results"
+      tabIndex={-1}
+      aria-label={t("searchResultsTitle")}
       ref={sectionRef}
       aria-busy={loading}
-      className="flex scroll-mt-36 flex-col gap-4 lg:scroll-mt-24"
+      className="flex scroll-mt-36 flex-col gap-4 outline-offset-4 focus-visible:outline-primary lg:scroll-mt-24"
     >
       <ActiveFilters chips={chips} onRemove={remove} onReset={reset} t={t} />
       {!loading && !error ? (

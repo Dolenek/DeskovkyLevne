@@ -115,6 +115,7 @@ export const en = {
   catalogPage: "Page {{page}}",
   catalogRemoveFilter: "Remove filter {{value}}",
   catalogShowResults: "Show results",
+  catalogSkipToResults: "Skip to results",
   catalogShowCount: "Show results ({{count}})",
   detailPlayers: "Players",
   detailPlaytime: "Playing time (min)",

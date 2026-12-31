@@ -113,6 +113,7 @@ export const cs = {
   catalogPage: "Stránka {{page}}",
   catalogRemoveFilter: "Odebrat filtr {{value}}",
   catalogShowResults: "Zobrazit výsledky",
+  catalogSkipToResults: "Přejít na výsledky",
   catalogShowCount: "Zobrazit výsledky ({{count}})",
   detailPlayers: "Počet hráčů",
   detailPlaytime: "Herní doba (min)",

@@ -3,6 +3,7 @@ import { Seo } from "../components/Seo";
 import { SearchHeader } from "../components/SearchHeader";
 import { AppFooter } from "../components/ui/AppFooter";
 import { useTranslation } from "../hooks/useTranslation";
+import { handleInAppNavigation } from "../utils/navigation";
 import { CATALOG_SEO_COPY, buildCatalogStructuredData } from "../utils/seoContent";
 import { CatalogToolbar } from "./search/CatalogToolbar";
 import { FilteredProductsSection } from "./search/FilteredProductsSection";
@@ -48,12 +49,22 @@ const Catalog = ({ query, onProductNavigate }: Pick<SearchPageProps, "query" | "
   );
 };
 
+const focusResults = () => {
+  const results = document.getElementById("catalog-results");
+  results?.focus({ preventScroll: true });
+  results?.scrollIntoView({ block: "start" });
+};
+
 const SearchPage = ({ query, onProductNavigate, onNavigatePath, activePath }: SearchPageProps) => {
-  const { locale } = useTranslation();
+  const { locale, t } = useTranslation();
   const structuredData = useMemo(() => buildCatalogStructuredData(locale), [locale]);
   return (
     <div className="min-h-screen bg-background text-navy">
       <Seo {...CATALOG_SEO_COPY[locale]} path="/deskove-hry" locale={locale} structuredData={structuredData} />
+      <a href="#catalog-results" onClick={event => handleInAppNavigation(event, focusResults)}
+        className="fixed left-4 top-3 z-[60] -translate-y-[200%] rounded-lg bg-navy px-4 py-3 font-semibold text-white focus:translate-y-0">
+        {t("catalogSkipToResults")}
+      </a>
       <SearchHeader query={query} activePath={activePath} onNavigateHome={() => onNavigatePath("/")}
         onNavigatePath={onNavigatePath} onNavigateToProduct={onProductNavigate} />
       <Catalog query={query} onProductNavigate={onProductNavigate} />

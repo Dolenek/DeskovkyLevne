@@ -2,6 +2,32 @@ import { expect, test } from "playwright/test";
 import { productDetailResponseFromRows } from "./apiMocks";
 import { mockSearchResults, searchCatalogRows } from "./searchResultsMocks";
 
+for (const width of [390, 1280]) {
+  test(`keyboard users can skip to search results without changing history at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await mockSearchResults(page);
+    await page.goto("/");
+    const input = page.getByRole("textbox");
+    await input.fill("hra");
+    await input.press("Enter");
+    const first = page.locator('main a[href="/deskove-hry/ceska-hra-1"]');
+    await expect(first).toBeVisible();
+    const skip = page.getByRole("link", { name: "Přejít na výsledky" });
+    await expect(skip).not.toBeInViewport();
+    await page.keyboard.press("Tab");
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeInViewport();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("region", { name: "Výsledky vyhledávání" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(first).toBeFocused();
+    await expect(first).toBeInViewport();
+    await expect(page).toHaveURL(/\/deskove-hry\?q=hra$/);
+    await page.goBack();
+    await expect(page).toHaveURL("/");
+  });
+}
+
 test("Back resumes keyboard browsing at the game that opened the detail", async ({ page }) => {
   await mockSearchResults(page);
   await page.route("**/api/v1/products/*", route => route.fulfill({
