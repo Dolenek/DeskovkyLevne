@@ -9,7 +9,7 @@ const recommendedOrder = "(is_available and latest_price is not null) desc nulls
 
 // A legacy relation cannot identify the selected seller. Fail closed.
 func listings(relation string) string {
-	if relation != defaultSummaryRelation && relation != "catalog_slug_state" {
+	if !isCatalogState(relation) {
 		return relation + " listing cross join (select null::numeric as drop_ratio, null::jsonb as discount) drops"
 	}
 	return relation + ` listing left join public.catalog_price_drops drops
@@ -37,12 +37,17 @@ const lowPriceCondition = `exists (
     and (array_agg(history.closing_price order by history.price_date desc))[1] = listing.latest_price
 )`
 
-func (r *Repository) catalogWhere(filters Filters) (string, []any) {
-	where, args := buildWhere(filters)
-	if filters.PriceMovement == "low_30d" && r.summaryRelation != defaultSummaryRelation && r.summaryRelation != "catalog_slug_state" {
-		return strings.Replace(where, lowPriceCondition, "false", 1), args
+func priceMovementClause(relation, movement string) string {
+	switch strings.ToLower(strings.TrimSpace(movement)) {
+	case "decreased":
+		return "drops.drop_ratio is not null"
+	case "low_30d":
+		if isCatalogState(relation) {
+			return lowPriceCondition
+		}
+		return "false"
 	}
-	return where, args
+	return ""
 }
 
 func catalogProjection(cards bool, offerSeller string) string {

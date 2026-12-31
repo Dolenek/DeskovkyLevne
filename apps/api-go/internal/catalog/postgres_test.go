@@ -26,7 +26,7 @@ func TestPostgresCatalog(t *testing.T) {
 	}
 	defer pool.Close()
 	seedTestCatalog(t, ctx, pool)
-	repo := NewRepository(pool, RepositoryOptions{SummaryRelation: "catalog_slug_state"})
+	repo := NewRepository(pool, "catalog_slug_state")
 	checkSuggestionRanking(t, ctx, repo)
 	checkPriceCurrencies(t, ctx, repo)
 	checkCollections(t, pool)

@@ -41,7 +41,7 @@ func TestNormalizeRelationName(t *testing.T) {
 func TestBuildWhereIncludesNewCatalogFilters(t *testing.T) {
 	minPrice := 200.0
 	maxPrice := 1500.0
-	whereSQL, args := buildWhere(Filters{
+	whereSQL, args := buildWhere(defaultSummaryRelation, Filters{
 		MinPrice: &minPrice,
 		MaxPrice: &maxPrice,
 		Facets: Facets{
@@ -76,7 +76,7 @@ func TestBuildWhereIncludesNewCatalogFilters(t *testing.T) {
 }
 
 func TestBuildWhereMapsCategorySlugsAcrossTagFields(t *testing.T) {
-	whereSQL, args := buildWhere(Filters{
+	whereSQL, args := buildWhere(defaultSummaryRelation, Filters{
 		Facets: Facets{
 			Categories: []string{"fantasy", "ekonomicka", "custom"},
 		},
@@ -100,7 +100,7 @@ func TestBuildWhereMapsCategorySlugsAcrossTagFields(t *testing.T) {
 }
 
 func TestBuildWhereIncludesRangeFilterSemantics(t *testing.T) {
-	whereSQL, _ := buildWhere(Filters{
+	whereSQL, _ := buildWhere(defaultSummaryRelation, Filters{
 		Facets: Facets{
 			PlayerRanges:   []string{"1-2", "2-4", "4-plus"},
 			PlaytimeRanges: []string{"under-30", "30-60", "60-plus"},
@@ -134,7 +134,7 @@ func TestNormalizeSearchQueryRemovesDiacriticsAndSpecialCharacters(t *testing.T)
 }
 
 func TestBuildWhereUsesAllSearchTokensAgainstNameAndCode(t *testing.T) {
-	whereSQL, args := buildWhere(Filters{Query: "vybusna party"})
+	whereSQL, args := buildWhere(defaultSummaryRelation, Filters{Query: "vybusna party"})
 
 	expectedFragments := []string{
 		"(product_name_search ilike $1 or product_code ilike $1)",
@@ -152,7 +152,7 @@ func TestBuildWhereUsesAllSearchTokensAgainstNameAndCode(t *testing.T) {
 }
 
 func TestBuildWhereFiltersProductCodesBeforePagination(t *testing.T) {
-	whereSQL, args := buildWhere(Filters{Facets: Facets{ProductCodes: []string{"A-1", "B-2"}}})
+	whereSQL, args := buildWhere(defaultSummaryRelation, Filters{Facets: Facets{ProductCodes: []string{"A-1", "B-2"}}})
 	if !strings.Contains(whereSQL, "product_code = any($1::text[])") {
 		t.Fatalf("expected product code filter in %s", whereSQL)
 	}

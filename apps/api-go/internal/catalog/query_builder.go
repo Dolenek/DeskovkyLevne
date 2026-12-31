@@ -19,21 +19,22 @@ func buildRowsQuery(
 ) (string, []any) {
 	rowArgs := append([]any{}, args...)
 	orderSQL := catalogOrderSQL(filters.Sort)
-	if filters.Sort == "recommended" && filters.RandomSeed == nil && normalizeSearchQuery(filters.Query) != "" {
-		rowArgs = append(rowArgs, normalizeSearchQuery(filters.Query))
-		orderSQL = titleRank(relation, len(rowArgs)) + orderSQL
-	}
 	if filters.RandomSeed != nil {
 		rowArgs = append(rowArgs, *filters.RandomSeed)
 		orderSQL = fmt.Sprintf(
 			"md5(coalesce(product_name_normalized, product_name, product_code, '') || ':' || $%d::text) asc, product_name_normalized asc",
 			len(rowArgs),
 		)
+	} else if filters.Sort == "recommended" {
+		if title := normalizeSearchQuery(filters.Query); title != "" {
+			rowArgs = append(rowArgs, title)
+			orderSQL = titleRank(relation, len(rowArgs)) + orderSQL
+		}
 	}
 	limitPlaceholder := fmt.Sprintf("$%d", len(rowArgs)+1)
 	offsetPlaceholder := fmt.Sprintf("$%d", len(rowArgs)+2)
 	offerSeller := "null::text"
-	if relation == defaultSummaryRelation || relation == "catalog_slug_state" {
+	if isCatalogState(relation) {
 		offerSeller = "offer_seller"
 	}
 	query := catalogProjection(filters.Cards, offerSeller) + listings(relation) + whereSQL + `
@@ -69,45 +70,35 @@ select
   count(*) over()::bigint as total_count
 from `
 
-func buildWhere(filters Filters) (string, []any) {
+func buildWhere(relation string, filters Filters) (string, []any) {
 	clauses := make([]string, 0, 8)
 	args := make([]any, 0, 8)
-	appendAvailabilityClauses(&clauses, filters.Availability)
+	add := func(condition string) {
+		if condition != "" {
+			clauses = append(clauses, condition)
+		}
+	}
+	switch strings.ToLower(strings.TrimSpace(filters.Availability)) {
+	case "available":
+		add("is_available = true")
+	case "preorder":
+		add("is_preorder = true")
+	}
 	appendPriceClauses(&clauses, &args, filters.MinPrice, filters.MaxPrice)
-	appendStructuredFilterClauses(&clauses, &args, filters)
-	if codeClause := buildProductCodesClause(&args, filters.ProductCodes); codeClause != "" {
-		clauses = append(clauses, codeClause)
+	add(buildCategoryClause(&args, filters.Categories))
+	add(buildRangeClause(filters.PlayerRanges, playerRanges))
+	add(buildRangeClause(filters.PlaytimeRanges, playtimeRanges))
+	add(buildAgeClause(&args, filters.AgeRatings))
+	if len(filters.ProductCodes) > 0 {
+		args = append(args, filters.ProductCodes)
+		add(fmt.Sprintf("product_code = any($%d::text[])", len(args)))
 	}
-	switch strings.ToLower(strings.TrimSpace(filters.PriceMovement)) {
-	case "low_30d":
-		clauses = append(clauses, lowPriceCondition)
-	case "decreased":
-		clauses = append(clauses, "drops.drop_ratio is not null")
-	}
-	if searchClause := buildSearchClause(&args, filters.Query); searchClause != "" {
-		clauses = append(clauses, searchClause)
-	}
+	add(priceMovementClause(relation, filters.PriceMovement))
+	add(buildSearchClause(&args, filters.Query))
 	if len(clauses) == 0 {
 		return "", args
 	}
 	return " where " + strings.Join(clauses, " and "), args
-}
-
-func buildProductCodesClause(args *[]any, productCodes []string) string {
-	if len(productCodes) == 0 {
-		return ""
-	}
-	*args = append(*args, productCodes)
-	return fmt.Sprintf("product_code = any($%d::text[])", len(*args))
-}
-
-func appendAvailabilityClauses(clauses *[]string, availability string) {
-	switch strings.ToLower(strings.TrimSpace(availability)) {
-	case "available":
-		*clauses = append(*clauses, "is_available = true")
-	case "preorder":
-		*clauses = append(*clauses, "is_preorder = true")
-	}
 }
 
 func appendPriceClauses(clauses *[]string, args *[]any, minPrice *float64, maxPrice *float64) {
@@ -121,20 +112,6 @@ func appendPriceClauses(clauses *[]string, args *[]any, minPrice *float64, maxPr
 	if maxPrice != nil {
 		*args = append(*args, *maxPrice)
 		*clauses = append(*clauses, fmt.Sprintf("latest_price <= $%d", len(*args)))
-	}
-}
-
-func appendStructuredFilterClauses(clauses *[]string, args *[]any, filters Filters) {
-	candidates := []string{
-		buildCategoryClause(args, filters.Categories),
-		buildPlayerClause(filters.PlayerRanges),
-		buildPlaytimeClause(filters.PlaytimeRanges),
-		buildAgeClause(args, filters.AgeRatings),
-	}
-	for _, candidate := range candidates {
-		if candidate != "" {
-			*clauses = append(*clauses, candidate)
-		}
 	}
 }
 

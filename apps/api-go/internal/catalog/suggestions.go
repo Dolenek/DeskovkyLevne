@@ -32,7 +32,7 @@ const legacySellerCount = `greatest(1, (
 ))`
 
 func normalizedTitle(relation string) string {
-	if relation == defaultSummaryRelation || relation == "catalog_slug_state" {
+	if isCatalogState(relation) {
 		return "suggestion_title"
 	}
 	return "trim(regexp_replace(lower(public.unaccent(product_name)), '[^a-z0-9]+', ' ', 'g'))"
@@ -41,7 +41,7 @@ func normalizedTitle(relation string) string {
 func buildSearchQuery(relation, whereSQL string, args []any, normalizedQuery string, limit int) (string, []any) {
 	count := legacySellerCount
 	title := normalizedTitle(relation)
-	if relation == defaultSummaryRelation || relation == "catalog_slug_state" {
+	if isCatalogState(relation) {
 		count = "coalesce(seller_count, 1)"
 	}
 	position := len(args) + 1

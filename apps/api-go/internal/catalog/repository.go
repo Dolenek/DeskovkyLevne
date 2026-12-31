@@ -13,27 +13,20 @@ type Repository struct {
 	summaryRelation string
 }
 
-type RepositoryOptions struct {
-	SummaryRelation string
-}
-
 const defaultSummaryRelation = "public.catalog_slug_state"
 
 var relationNamePattern = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)?$`)
 
-func NewRepository(db *pgxpool.Pool, options ...RepositoryOptions) *Repository {
-	config := RepositoryOptions{SummaryRelation: defaultSummaryRelation}
-	if len(options) > 0 {
-		config = options[0]
-	}
-	return &Repository{
-		db:              db,
-		summaryRelation: normalizeRelationName(config.SummaryRelation),
-	}
+func NewRepository(db *pgxpool.Pool, summaryRelation string) *Repository {
+	return &Repository{db: db, summaryRelation: normalizeRelationName(summaryRelation)}
+}
+
+func isCatalogState(relation string) bool {
+	return relation == defaultSummaryRelation || relation == "catalog_slug_state"
 }
 
 func (r *Repository) Fetch(ctx context.Context, filters Filters) ([]Row, int64, error) {
-	whereSQL, args := r.catalogWhere(filters)
+	whereSQL, args := buildWhere(r.summaryRelation, filters)
 	rowsSQL, rowArgs := buildRowsQuery(r.summaryRelation, whereSQL, args, filters)
 	rows, err := r.db.Query(ctx, rowsSQL, rowArgs...)
 	if err != nil {
@@ -70,7 +63,7 @@ func (r *Repository) Search(
 		Query:  safeQuery,
 		Limit:  limit,
 	}
-	whereSQL, args := r.catalogWhere(filters)
+	whereSQL, args := buildWhere(r.summaryRelation, filters)
 	querySQL, queryArgs := buildSearchQuery(
 		r.summaryRelation,
 		whereSQL,
@@ -90,7 +83,7 @@ func (r *Repository) FetchPriceRange(
 	ctx context.Context,
 	facets Facets,
 ) (PriceRange, error) {
-	whereSQL, args := r.catalogWhere(Filters{Facets: facets})
+	whereSQL, args := buildWhere(r.summaryRelation, Filters{Facets: facets})
 	query := `
 select
   min(latest_price) filter (where currency_code = 'CZK')::double precision,
@@ -126,9 +119,6 @@ from ` + r.summaryRelation + `;`
 
 func normalizeRelationName(value string) string {
 	normalized := strings.TrimSpace(value)
-	if normalized == "" {
-		return defaultSummaryRelation
-	}
 	if !relationNamePattern.MatchString(normalized) {
 		return defaultSummaryRelation
 	}

@@ -9,7 +9,7 @@ import (
 
 func TestCardQuery(t *testing.T) {
 	filters := Filters{Cards: true, Sort: "recommended", Query: "Žlutá hra", Limit: 24, Offset: 24}
-	where, args := buildWhere(filters)
+	where, args := buildWhere(defaultSummaryRelation, filters)
 	sql, params := buildRowsQuery(defaultSummaryRelation, where, args, filters)
 	for _, fragment := range []string{"suggestion_title = $3", "is_available and latest_price is not null", "seller_count desc", "limit $4 offset $5", "gameLanguage"} {
 		if !strings.Contains(sql, fragment) {
@@ -18,6 +18,20 @@ func TestCardQuery(t *testing.T) {
 	}
 	if params[2] != "zluta hra" || strings.Contains(sql, "coalesce(price_points") {
 		t.Fatal(sql, params)
+	}
+}
+
+func TestLowPriceFilterRequiresSellerAwareState(t *testing.T) {
+	filters := Filters{Facets: Facets{PriceMovement: "low_30d"}}
+	for _, relation := range []string{defaultSummaryRelation, "catalog_slug_state"} {
+		where, _ := buildWhere(relation, filters)
+		if !strings.Contains(where, "history.seller = listing.offer_seller") {
+			t.Fatalf("missing seller match for %s: %s", relation, where)
+		}
+	}
+	where, _ := buildWhere("public.catalog_slug_summary", filters)
+	if where != " where false" {
+		t.Fatalf("legacy summary must exclude unverifiable lows: %s", where)
 	}
 }
 
@@ -43,7 +57,7 @@ func checkCollections(t *testing.T, pool *pgxpool.Pool) {
 			Facets: Facets{PriceMovement: scenario.movement, Availability: "available"},
 			Cards:  true, Sort: scenario.sort, Limit: 1,
 		}
-		where, args := buildWhere(filters)
+		where, args := buildWhere("catalog_slug_state", filters)
 		query, params := buildRowsQuery("catalog_slug_state", where, args, filters)
 		query = strings.ReplaceAll(query, "public.catalog_price_drops", "pg_temp.fixture_drops")
 		rows, err := pool.Query(ctx, strings.ReplaceAll(query, "public.catalog_daily_price_history", "pg_temp.checks"), params...)

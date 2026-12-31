@@ -58,9 +58,7 @@ func buildHandler(
 	cacheClient cache.Client,
 ) *api.Handler {
 	service := api.NewService(
-		catalog.NewRepository(pool, catalog.RepositoryOptions{
-			SummaryRelation: cfg.CatalogSummaryRelation,
-		}),
+		catalog.NewRepository(pool, cfg.CatalogSummaryRelation),
 		snapshots.NewRepository(pool),
 		cacheClient,
 		cfg.Cache,

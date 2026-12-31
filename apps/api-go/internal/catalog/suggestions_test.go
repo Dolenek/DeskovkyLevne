@@ -6,7 +6,7 @@ import (
 )
 
 func TestSuggestionOrderBeforeLimit(t *testing.T) {
-	where, args := buildWhere(Filters{Query: "Žlutá hra"})
+	where, args := buildWhere(defaultSummaryRelation, Filters{Query: "Žlutá hra"})
 	query, params := buildSearchQuery(defaultSummaryRelation, where, args, "zluta hra", 60)
 	for _, part := range []string{
 		"coalesce(seller_count, 1)", "normalized.title = $3", "starts_with(normalized.title, $3)",
@@ -30,12 +30,12 @@ func TestSuggestionOrderBeforeLimit(t *testing.T) {
 func TestPriceFiltersOnlyCompareCrowns(t *testing.T) {
 	zero := 0.0
 	for _, filters := range []Filters{{MinPrice: &zero}, {MaxPrice: &zero}, {MinPrice: &zero, MaxPrice: &zero}} {
-		where, _ := buildWhere(filters)
+		where, _ := buildWhere(defaultSummaryRelation, filters)
 		if strings.Count(where, "currency_code = 'CZK'") != 1 {
 			t.Fatal(where)
 		}
 	}
-	if where, _ := buildWhere(Filters{}); where != "" {
+	if where, _ := buildWhere(defaultSummaryRelation, Filters{}); where != "" {
 		t.Fatal(where)
 	}
 }

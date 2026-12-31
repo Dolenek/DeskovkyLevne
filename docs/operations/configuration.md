@@ -73,6 +73,8 @@ also requires a matching `VITE_API_PROXY_TARGET`. See
 - `API_CATALOG_SUMMARY_RELATION` (default `public.catalog_slug_state`)
   - Optional relation override for catalog/search/meta queries.
   - Use legacy `public.catalog_slug_summary` only as an operational fallback and only if it has the columns required by current filters.
+  - Only `public.catalog_slug_state` and its unqualified name support seller-specific
+    discounts and 30-day lows. Other relations return no matches for these filters.
 
 ### Server
 - `API_ADDRESS` (default `:8080`)
