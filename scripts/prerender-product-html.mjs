@@ -1,11 +1,11 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { socialTags } from "../shared/social-tags.mjs";
 
-export const writeHtmlForRoute = async (distDir, routePath, html) => {
+export const writeHtmlForRouteSync = (distDir, routePath, html) => {
   const directory = path.join(distDir, routePath.replace(/^\/+/, ""));
-  await mkdir(directory, { recursive: true });
-  await writeFile(path.join(directory, "index.html"), html, "utf8");
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(path.join(directory, "index.html"), html, "utf8");
 };
 
 const escapeHtml = (value) =>

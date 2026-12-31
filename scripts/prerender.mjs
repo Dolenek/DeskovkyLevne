@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { createCatalogClient } from "./build-catalog.mjs";
 import { SITE_URL, rewritePrerenderOrigin } from "./prerender-origin.mjs";
-import { writeHtmlForRoute } from "./prerender-product-html.mjs";
+import { writeHtmlForRouteSync } from "./prerender-product-html.mjs";
 import { generateProductPreviewPages } from "./prerender-product-previews.mjs";
 
 const PORT = Number(process.env.VITE_PRERENDER_PORT ?? "4173");
@@ -83,7 +83,7 @@ const prerenderStaticRoutes = async () => {
         prerenderOrigin,
         SITE_URL
       );
-      await writeHtmlForRoute(distDir, routePath, html);
+      writeHtmlForRouteSync(distDir, routePath, html);
       console.log(`Prerendered ${routePath}`);
     }
   } finally {

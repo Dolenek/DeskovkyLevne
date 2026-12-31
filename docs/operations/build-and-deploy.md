@@ -138,6 +138,10 @@ paint.
 The browser prerender pass covers `/`, `/levne-deskovky`, and `/deskove-hry`.
 Product route HTML is generated directly from the built SPA shell with
 product-specific SEO tags for every slug from the build-time read model.
+The CLI closes Chromium and the local server, then fetches the product and
+seller rows before writing product pages. It writes one route at a time
+with synchronous filesystem calls. A failed directory creation or file
+write stops the build.
 
 Before static HTML is written, absolute URLs that use the local prerender
 origin are rewritten to `VITE_SITE_URL`, or to

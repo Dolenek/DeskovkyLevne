@@ -2,7 +2,7 @@ import { collectDistinctImages } from "../shared/product-images.mjs";
 import { rankedOffers } from "../shared/availability.mjs";
 import { buildProductTitle, productDescription, productSchema } from "../shared/product-seo.mjs";
 import { fetchCatalogRows } from "./build-catalog.mjs";
-import { injectSeoTags, writeHtmlForRoute } from "./prerender-product-html.mjs";
+import { injectSeoTags, writeHtmlForRouteSync } from "./prerender-product-html.mjs";
 import {
   absoluteImageUrl,
   sanitizeImageUrl,
@@ -158,7 +158,7 @@ export const generateProductPreviewPages = async ({
       siteUrl
     );
     const html = injectSeoTags(shellHtml, metadata);
-    await writeHtmlForRoute(distDir, `/deskove-hry/${encodeURIComponent(slug)}`, html);
+    writeHtmlForRouteSync(distDir, `/deskove-hry/${encodeURIComponent(slug)}`, html);
     generatedCount += 1;
   }
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -34,5 +34,18 @@ test("generated product HTML preserves prices and correct availability for every
       assert.equal(offer.price, 0);
       assert.equal(offer.availability, expected[index] && `https://schema.org/${expected[index]}`);
     });
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test("a blocked product route fails preview generation and preserves the existing file", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "product-preview-"));
+  const blockedPath = join(directory, "deskove-hry");
+  try {
+    await writeFile(blockedPath, "existing file");
+    await assert.rejects(generateProductPreviewPages({
+      client: previewClient(), distDir: directory,
+      shellHtml: "<html><head></head><body></body></html>", siteUrl: "https://example.com",
+    }), error => error.syscall === "mkdir");
+    assert.equal(await readFile(blockedPath, "utf8"), "existing file");
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
