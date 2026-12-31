@@ -1,50 +1,17 @@
 import { collectDistinctImages } from "../shared/product-images.mjs";
 import { compareOfferCurrencies, getAvailabilityTone, mapAvailabilityToSchema } from "../shared/availability.mjs";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { injectSeoTags } from "./prerender-product-html.mjs";
+import { fetchCatalogRows } from "./build-catalog.mjs";
+import { injectSeoTags, writeHtmlForRoute } from "./prerender-product-html.mjs";
 import {
   absoluteImageUrl,
   sanitizeExternalHttpsUrl,
   sanitizeImageUrl,
 } from "./public-url-safety.mjs";
 
-const PAGE_SIZE = 1000;
-const SLUG_TABLE_NAME = "catalog_slug_state";
-const SELLER_TABLE_NAME = "catalog_slug_seller_state";
-
-const fetchPagedRows = async (client, tableName, selectColumns, orderColumn) => {
-  if (!client) {
-    return [];
-  }
-
-  const rows = [];
-  let offset = 0;
-  while (true) {
-    const { data, error } = await client
-      .from(tableName)
-      .select(selectColumns)
-      .order(orderColumn, { ascending: true })
-      .range(offset, offset + PAGE_SIZE - 1);
-    if (error) {
-      throw new Error(error.message);
-    }
-    if (!data || data.length === 0) {
-      break;
-    }
-    rows.push(...data);
-    if (data.length < PAGE_SIZE) {
-      break;
-    }
-    offset += PAGE_SIZE;
-  }
-  return rows;
-};
-
 const fetchProductPreviewRows = (client) =>
-  fetchPagedRows(
+  fetchCatalogRows(
     client,
-    SLUG_TABLE_NAME,
+    "catalog_slug_state",
     [
       "product_name_normalized",
       "product_code",
@@ -54,14 +21,13 @@ const fetchProductPreviewRows = (client) =>
       "gallery_image_urls",
       "category_tags",
       "seller_count",
-    ].join(","),
-    "product_name_normalized"
+    ].join(",")
   );
 
 const fetchSellerPreviewRows = (client) =>
-  fetchPagedRows(
+  fetchCatalogRows(
     client,
-    SELLER_TABLE_NAME,
+    "catalog_slug_seller_state",
     [
       "product_name_normalized",
       "seller",
@@ -72,8 +38,7 @@ const fetchSellerPreviewRows = (client) =>
       "source_url",
       "hero_image_url",
       "gallery_image_urls",
-    ].join(","),
-    "product_name_normalized"
+    ].join(",")
   );
 
 const normalizeArray = (value) => {
@@ -235,13 +200,6 @@ const groupSellerRowsBySlug = (sellerRows) => {
     groupedRows.set(slug, existingRows);
   });
   return groupedRows;
-};
-
-const writeHtmlForRoute = async (distDir, routePath, html) => {
-  const normalizedPath = routePath.replace(/^\/+/, "");
-  const targetPath = path.join(distDir, normalizedPath, "index.html");
-  await mkdir(path.dirname(targetPath), { recursive: true });
-  await writeFile(targetPath, html, "utf8");
 };
 
 export const generateProductPreviewPages = async ({

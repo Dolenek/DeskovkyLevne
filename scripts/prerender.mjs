@@ -1,27 +1,18 @@
 import { createReadStream } from "node:fs";
 import { createServer } from "node:http";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createClient } from "@supabase/supabase-js";
 import { chromium } from "playwright";
-import {
-  DEFAULT_SITE_URL,
-  rewritePrerenderOrigin,
-} from "./prerender-origin.mjs";
+import { createCatalogClient } from "./build-catalog.mjs";
+import { SITE_URL, rewritePrerenderOrigin } from "./prerender-origin.mjs";
+import { writeHtmlForRoute } from "./prerender-product-html.mjs";
 import { generateProductPreviewPages } from "./prerender-product-previews.mjs";
 
-const SUPABASE_URL =
-  process.env.VITE_SUPABASE_URL ??
-  process.env.SUPABASE_URL ??
-  process.env.DATABASE_URL;
-const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY;
-const SITE_URL = (process.env.VITE_SITE_URL || DEFAULT_SITE_URL)
-  .replace(/\/$/, "");
 const PORT = Number(process.env.VITE_PRERENDER_PORT ?? "4173");
-const HAS_SUPABASE_CREDENTIALS = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+const client = createCatalogClient();
 
-if (!HAS_SUPABASE_CREDENTIALS) {
+if (!client) {
   console.warn(
     "Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY; prerendering static routes only."
   );
@@ -30,12 +21,6 @@ if (!HAS_SUPABASE_CREDENTIALS) {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 const distDir = path.join(rootDir, "dist");
-
-const client = HAS_SUPABASE_CREDENTIALS
-  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: { persistSession: false },
-    })
-  : null;
 
 const mimeTypes = {
   ".html": "text/html",
@@ -77,20 +62,6 @@ const serveDist = () =>
     server.listen(PORT, () => resolve(server));
   });
 
-const ensureDir = async (targetPath) => {
-  await mkdir(path.dirname(targetPath), { recursive: true });
-};
-
-const writeHtmlForRoute = async (routePath, html) => {
-  const normalizedPath = routePath.replace(/^\/+/, "");
-  const targetPath =
-    routePath === "/"
-      ? path.join(distDir, "index.html")
-      : path.join(distDir, normalizedPath, "index.html");
-  await ensureDir(targetPath);
-  await writeFile(targetPath, html, "utf8");
-};
-
 const prerenderStaticRoutes = async () => {
   const server = await serveDist();
   const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
@@ -112,7 +83,7 @@ const prerenderStaticRoutes = async () => {
         prerenderOrigin,
         SITE_URL
       );
-      await writeHtmlForRoute(routePath, html);
+      await writeHtmlForRoute(distDir, routePath, html);
       console.log(`Prerendered ${routePath}`);
     }
   } finally {

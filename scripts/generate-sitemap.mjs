@@ -1,31 +1,15 @@
 import { writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createClient } from "@supabase/supabase-js";
+import { createCatalogClient, fetchCatalogRows } from "./build-catalog.mjs";
+import { SITE_URL } from "./prerender-origin.mjs";
 
-const SUPABASE_URL =
-  process.env.VITE_SUPABASE_URL ??
-  process.env.SUPABASE_URL ??
-  process.env.DATABASE_URL;
-const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY;
-const SITE_URL = (process.env.VITE_SITE_URL || "https://www.deskovkylevne.com")
-  .replace(/\/$/, "");
-const HAS_SUPABASE_CREDENTIALS = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
-
-if (!HAS_SUPABASE_CREDENTIALS) {
+const client = createCatalogClient();
+if (!client) {
   console.warn(
     "Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY; generating static-only sitemap."
   );
 }
-
-const client = HAS_SUPABASE_CREDENTIALS
-  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: { persistSession: false },
-    })
-  : null;
-
-const PAGE_SIZE = 1000;
-const TABLE_NAME = "catalog_slug_state";
 
 const formatLastmod = (value) => {
   if (!value) {
@@ -39,34 +23,6 @@ const formatLastmod = (value) => {
 };
 
 const buildUrl = (pathname) => `${SITE_URL}${pathname}`;
-
-const fetchAllSlugs = async () => {
-  if (!client) {
-    return [];
-  }
-
-  const rows = [];
-  let offset = 0;
-  while (true) {
-    const { data, error } = await client
-      .from(TABLE_NAME)
-      .select("product_name_normalized, latest_scraped_at")
-      .order("product_name_normalized", { ascending: true })
-      .range(offset, offset + PAGE_SIZE - 1);
-    if (error) {
-      throw new Error(error.message);
-    }
-    if (!data || data.length === 0) {
-      break;
-    }
-    rows.push(...data);
-    if (data.length < PAGE_SIZE) {
-      break;
-    }
-    offset += PAGE_SIZE;
-  }
-  return rows;
-};
 
 const buildSitemapXml = (entries) => {
   const body = entries
@@ -84,7 +40,7 @@ const buildSitemapXml = (entries) => {
 };
 
 const run = async () => {
-  const slugRows = await fetchAllSlugs();
+  const slugRows = await fetchCatalogRows(client, "catalog_slug_state", "product_name_normalized, latest_scraped_at");
   const entries = [];
   const staticPaths = ["/", "/deskove-hry"];
   staticPaths.forEach((pathname) => {

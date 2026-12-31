@@ -105,6 +105,9 @@ keep it aligned with the Docker builder version when applying security patches.
   the Node 24/npm toolchain used by CI, without an existing `node_modules` tree.
 
 ## Build-Time Data Sources
+- Sitemap and preview generation share `scripts/build-catalog.mjs`. Each command
+  reads its own columns in pages of 1,000 ordered by canonical slug. A failed
+  page fails the build. Missing credentials use the static fallback below.
 - Dynamic sitemap slugs and product preview pages come from `catalog_slug_state`.
 - Product preview pages also read `catalog_slug_seller_state` so their static
   descriptions, Product JSON-LD offers, and social images can use per-seller
