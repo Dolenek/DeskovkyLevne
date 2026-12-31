@@ -16,7 +16,7 @@ export interface SellerChartConfig {
 export interface PriceChartDatum {
   date: string;
   rawDate: string;
-  [key: string]: string | number | boolean | undefined;
+  [key: string]: string | number | undefined;
 }
 
 export interface PriceChartLegendItem {

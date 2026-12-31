@@ -1,26 +1,36 @@
-import { useId, useRef, useState, type ReactElement } from "react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useId, useRef, useState, type ComponentProps } from "react";
+import {
+  CartesianGrid, Curve, DefaultZIndexes, Line, LineChart, ResponsiveContainer,
+  Tooltip, XAxis, YAxis, ZIndexLayer,
+} from "recharts";
 import { formatPrice } from "../utils/numberFormat";
 import { PriceChartTooltip } from "./product-chart/PriceChartTooltip";
-import type { CurrencyAxis, PriceChartDatum, ProductChartProps } from "./product-chart/types";
+import type { CurrencyAxis, ProductChartProps } from "./product-chart/types";
 
-interface EndpointDotProps {
-  cx?: number;
-  cy?: number;
-  payload?: PriceChartDatum;
-}
+const endpointStyle = { r: 4.5, fill: "#ffffff", strokeWidth: 3 };
 
-const renderEndpointDot = (
-  props: EndpointDotProps,
-  dataKey: string,
-  color: string,
-): ReactElement<SVGElement> | null => {
-  if (!props.payload?.[`${dataKey}IsLatest`] || props.cx === undefined || props.cy === undefined) {
-    return null;
+// A seller's last price can precede the end of the shared timeline.
+const renderEndpoint = ({ points = [], stroke }: ComponentProps<typeof Curve>) => {
+  for (let index = points.length - 1; index >= 0; index--) {
+    const { x, y } = points[index];
+    if (x != null && y != null) {
+      return (
+        <ZIndexLayer zIndex={DefaultZIndexes.scatter}>
+          <circle cx={x} cy={y} stroke={stroke} {...endpointStyle} />
+        </ZIndexLayer>
+      );
+    }
   }
-
-  return <circle cx={props.cx} cy={props.cy} r={4.5} fill="#ffffff" stroke={color} strokeWidth={3} />;
+  return null;
 };
+
+// Recharts skips the curve for a single day, so only that case needs Line's dots.
+const renderPriceLine = (props: ComponentProps<typeof Curve>) => (
+  <>
+    <Curve {...props} />
+    {renderEndpoint(props)}
+  </>
+);
 
 type PanelProps = ProductChartProps & { axes: CurrencyAxis[]; syncId?: string };
 
@@ -35,7 +45,8 @@ const renderLines = ({ axes, model }: PanelProps) =>
         dataKey={line.id}
         stroke={line.color}
         strokeWidth={isBest ? 3.5 : 2.5}
-        dot={(props) => renderEndpointDot(props, line.id, line.color)}
+        shape={renderPriceLine}
+        dot={model.data.length === 1 && endpointStyle}
         activeDot={{ r: 5 }}
         connectNulls
         isAnimationActive={false}

@@ -76,15 +76,6 @@ const buildData = (
   });
 };
 
-const markLatestVisiblePoints = (data: PriceChartDatum[], sellerConfigs: SellerChartConfig[]): void => {
-  sellerConfigs.forEach((config) => {
-    const latestDatum = [...data].reverse().find((entry) => typeof entry[config.id] === "number");
-    if (latestDatum) {
-      latestDatum[`${config.id}IsLatest`] = true;
-    }
-  });
-};
-
 const buildLegendItems = (
   sellerConfigs: SellerChartConfig[],
   activeSellerIds: Set<string>,
@@ -121,7 +112,6 @@ export const buildPriceChartModel = (
   const allSellerConfigs = buildSellerConfigs(series);
   const activeSellerConfigs = allSellerConfigs.filter((config) => activeSellerIds.has(config.sellerId));
   const data = buildData(activeSellerConfigs, locale, range);
-  markLatestVisiblePoints(data, activeSellerConfigs);
   const sellerLabels: Record<string, string> = {};
   const currencyBySeller: Record<string, string | null> = {};
 

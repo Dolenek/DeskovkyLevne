@@ -1,6 +1,28 @@
 import { expect, test } from "playwright/test";
 import { baseCatalogRow, mockSearchPageApi, productDetailResponseFromRows } from "./apiMocks";
 
+test("each seller and currency marks its own last visible price", async ({ page }) => {
+  const observation = (seller: string, scraped_at: string, price_with_vat: number, currency_code = "CZK") =>
+    ({ ...baseCatalogRow, seller, scraped_at, price_with_vat, currency_code });
+  const product = productDetailResponseFromRows([
+    observation("tlamagames", "2026-05-01", 550),
+    observation("tlamagames", "2026-05-07", 539),
+    observation("tlamagames", "2026-05-10", 22, "EUR"),
+    observation("imago", "2026-05-01", 0),
+  ]);
+  await page.route("**/api/v1/products/alpha-game*", route => route.fulfill({ json: product }));
+  await page.goto("/deskove-hry/alpha-game");
+
+  const markers = page.getByRole("application").locator("circle");
+  await expect(markers).toHaveCount(3);
+  const positions = await markers.evaluateAll(circles => circles.map(circle => circle.getAttribute("cx")));
+  expect(new Set(positions).size).toBe(3);
+
+  await page.getByRole("button", { name: "Skrýt Tlama Games" }).click();
+  await expect(markers).toHaveCount(1);
+  await expect(markers).toBeVisible();
+});
+
 test("currency axes and seller toggles work on mobile and desktop", async ({ page }) => {
   const offer = (seller: string, currency_code: string, price_with_vat: number) => ({
     ...baseCatalogRow, seller, currency_code, price_with_vat, scraped_at: "2026-05-01",

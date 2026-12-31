@@ -266,6 +266,9 @@ SEO canonical link with the resolved canonical slug.
   message and the hero omits its offer CTA.
 - History charts fit the viewport, including on mobile, with adaptive date ticks
   and a compact two-column seller legend below the graph. All sellers start visible.
+  Each seller and currency line marks its last priced observation in the
+  selected range. A line ending before the final visible day keeps its own
+  endpoint, and a single observation still gets a marker.
 - Product breadcrumbs are links. Gameplay parameters (players, playtime, minimum
   age, language) appear near the title when supplied by the preferred seller.
   Other parameters remain accessible through an expandable section. The freshness
