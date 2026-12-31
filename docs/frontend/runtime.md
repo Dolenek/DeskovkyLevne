@@ -180,8 +180,10 @@ SEO canonical link with the resolved canonical slug.
   follow the chart and statistics.
 - Product detail chart points prefer API `price_date` and fall back to
   `scraped_at` for raw snapshot-shaped rows.
-- Product detail expands the compact seller-nested API response for the existing
-  product-series builder. API 404 responses render the not-found state.
+- The product-series builder groups observations by slug, then by seller. Each
+  seller keeps the first point for a duplicate date. The product inherits the
+  primary seller's prices and independently selects its cover and description
+  in presentation order. API 404 responses render the not-found state.
 - When multiple [editions](../domain/product-model.md#language-editions) are
   available the detail page renders language links below the title. Unconfirmed
   editions are explicitly labeled. Cards and suggestions show the projected

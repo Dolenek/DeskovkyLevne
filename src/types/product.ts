@@ -126,25 +126,10 @@ export interface SellerSeries {
   latestScrapedAt: string | null;
 }
 
-export interface ProductSeries extends Edition {
+export interface ProductSeries extends Edition, Omit<SellerSeries, "seller" | "productCode"> {
   discount?: VerifiedDiscount | null;
   slug: string;
   primaryProductCode: string | null;
-  label: string;
-  currency?: string | null;
-  url?: string | null;
-  listPrice: number | null;
-  heroImage?: string | null;
-  availabilityLabel?: string | null;
-  shortDescription?: string | null;
-  galleryImages?: string[];
-  supplementaryParameters: SupplementaryParameter[];
-  categoryTags: string[];
-  points: ProductPoint[];
-  latestPrice: number | null;
-  firstPrice: number | null;
-  previousPrice: number | null;
-  latestScrapedAt: string | null;
   sellers: SellerSeries[];
   primarySeller: string | null;
   sellerCount?: number | null;

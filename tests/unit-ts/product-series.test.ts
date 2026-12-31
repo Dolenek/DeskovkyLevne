@@ -27,6 +27,37 @@ const productRow = (overrides: Partial<ProductRow>): ProductRow => ({
 });
 
 describe("product series regressions", () => {
+  test("only omitted offer fields fall back to the seller's sorted history", () => {
+    const legacy = { first_price: undefined, previous_price: undefined, latest_price: undefined };
+    const [series] = buildProductSeries([
+      productRow({ ...legacy, price_date: "2026-07-18", price_with_vat: 80 }),
+      productRow({ ...legacy, price_date: "2026-07-17", price_with_vat: 100 }),
+      productRow({ ...legacy, seller: "closed", latest_price: null, price_with_vat: 25 }),
+      productRow({ ...legacy, seller: "closed", latest_price: 10, price_with_vat: 10 }),
+    ]);
+
+    expect(series.sellers.find(shop => shop.seller === "other-shop"))
+      .toMatchObject({ firstPrice: 100, previousPrice: 100, latestPrice: 80 });
+    expect(series.sellers.find(shop => shop.seller === "closed"))
+      .toMatchObject({ firstPrice: 25, previousPrice: null, latestPrice: null });
+  });
+
+  test("seller fields keep independent fallbacks across out-of-order observations", () => {
+    const [series] = buildProductSeries([
+      productRow({ seller: " SHOP ", availability_label: "old", gallery_image_urls: ["/a.jpg"],
+        supplementary_parameters: { "Herní kategorie": "Rodinné" } }),
+      productRow({ seller: "shop", scraped_at: "2026-07-20", availability_label: null,
+        gallery_image_urls: ["/b.jpg", "/a.jpg"], supplementary_parameters: { age: 8 } }),
+      productRow({ seller: "shop", scraped_at: "2026-07-18", availability_label: "stale",
+        hero_image_url: "/c.jpg", supplementary_parameters: { age: 7 } }),
+    ]);
+    expect(series).toMatchObject({
+      sellerCount: 1, primarySeller: "shop", availabilityLabel: null, heroImage: "/c.jpg",
+      galleryImages: ["/a.jpg", "/b.jpg"], categoryTags: ["Rodinné"],
+      supplementaryParameters: [{ name: "age", value: "8" }],
+    });
+  });
+
   test("keeps current offers and presentation when a seller has no chart points", () => {
     const [series] = buildProductSeries([
       productRow({
