@@ -31,6 +31,7 @@ type Row struct {
 type Filters struct {
 	Facets
 	Cards      bool
+	OmitTotal  bool
 	Sort       string
 	MinPrice   *float64
 	MaxPrice   *float64

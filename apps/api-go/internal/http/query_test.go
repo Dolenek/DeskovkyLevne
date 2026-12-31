@@ -62,6 +62,7 @@ func TestSharedFacetsKeepCatalogValidationOrderAndIgnorePageBoundsForMetadata(t 
 func TestCatalogValidationRejectsInvalidValues(t *testing.T) {
 	cases := []url.Values{
 		{"limit": []string{"invalid"}},
+		{"count": []string{"approximate"}},
 		{"offset": []string{"-1"}},
 		{"availability": []string{"unknown"}},
 		{"players": []string{"unknown"}},

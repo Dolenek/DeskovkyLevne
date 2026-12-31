@@ -58,6 +58,26 @@ export const searchCatalogIndexByName = async (
   return payload.rows.map((row) => buildSearchResultFromCatalogRow(row));
 };
 
+const catalogPageUrl = (from: number, size: number, filters: CatalogFilterOptions, count?: "none") =>
+  buildApiUrl("/catalog", {
+    q: normalizeSearchTerm(filters.query ?? "") || null,
+    view: "cards",
+    count,
+    offset: Math.max(0, from),
+    limit: size,
+    ...serializeCatalogFilters(filters),
+    min_price: filters.minPrice ?? null,
+    max_price: filters.maxPrice ?? null,
+    random_seed: filters.randomSeed ?? null,
+    sort: filters.sort ?? null,
+  });
+
+export const fetchCatalogPreview = async (size: number, filters: CatalogFilterOptions, signal: AbortSignal) => {
+  const url = catalogPageUrl(0, size, filters, "none");
+  const { rows } = await fetchApi<Pick<CatalogResponse, "rows">>(url, { signal });
+  return rows;
+};
+
 export const fetchFilteredCatalogIndex = async (
   from: number,
   size: number,
@@ -68,20 +88,7 @@ export const fetchFilteredCatalogIndex = async (
     return { rows: [], total: 0 };
   }
 
-  const payload = await fetchApi<CatalogResponse>(
-    buildApiUrl("/catalog", {
-      q: normalizeSearchTerm(filters.query ?? "") || null,
-      view: "cards",
-      offset: Math.max(0, from),
-      limit: size,
-      ...serializeCatalogFilters(filters),
-      min_price: filters.minPrice ?? null,
-      max_price: filters.maxPrice ?? null,
-      random_seed: filters.randomSeed ?? null,
-      sort: filters.sort ?? null,
-    }),
-    { signal },
-  );
+  const payload = await fetchApi<CatalogResponse>(catalogPageUrl(from, size, filters), { signal });
 
   return {
     rows: payload.rows,

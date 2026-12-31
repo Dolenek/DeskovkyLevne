@@ -32,6 +32,7 @@ var allowedValues = map[string][]string{
 	"price_movement": optionValues(filterOptions.PriceMovement),
 	"sort":           {"name", "price_asc", "price_desc", "recommended", "discount", "newest"},
 	"view":           {"cards"},
+	"count":          {"exact", "none"},
 }
 
 func optionValues(options []catalog.FilterOption) []string {
@@ -68,6 +69,11 @@ func parseCatalogFilters(values url.Values, maxPageSize int) (catalog.Filters, e
 		return catalog.Filters{}, err
 	}
 	filters.Cards = view == "cards"
+	count, err := parseOptionalEnum(values, "count")
+	if err != nil {
+		return catalog.Filters{}, err
+	}
+	filters.OmitTotal = count == "none"
 	return filters, nil
 }
 

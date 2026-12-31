@@ -26,8 +26,7 @@ func isCatalogState(relation string) bool {
 }
 
 func (r *Repository) Fetch(ctx context.Context, filters Filters) ([]Row, int64, error) {
-	whereSQL, args := buildWhere(r.summaryRelation, filters)
-	rowsSQL, rowArgs := buildRowsQuery(r.summaryRelation, whereSQL, args, filters)
+	rowsSQL, rowArgs := buildRowsQuery(r.summaryRelation, filters)
 	rows, err := r.db.Query(ctx, rowsSQL, rowArgs...)
 	if err != nil {
 		return nil, 0, err
@@ -38,7 +37,8 @@ func (r *Repository) Fetch(ctx context.Context, filters Filters) ([]Row, int64, 
 	if err != nil {
 		return nil, 0, err
 	}
-	if len(results) == 0 && filters.Offset > 0 {
+	if !filters.OmitTotal && len(results) == 0 && filters.Offset > 0 {
+		whereSQL, args := buildWhere(r.summaryRelation, filters)
 		countSQL := "select count(*) from " + listings(r.summaryRelation) + whereSQL
 		if err := r.db.QueryRow(ctx, countSQL, args...).Scan(&total); err != nil {
 			return nil, 0, err

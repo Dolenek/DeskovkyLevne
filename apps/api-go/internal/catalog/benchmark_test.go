@@ -42,12 +42,13 @@ func BenchmarkCatalogPages(b *testing.B) {
 		{"Price", Filters{Cards: true, Sort: "price_asc", Facets: available, Limit: 24}},
 		{"Newest", Filters{Cards: true, Sort: "newest", Facets: available, Limit: 5}},
 		{"Lows", Filters{Cards: true, Sort: "recommended", Facets: lows, Limit: 5}},
+		{"LowsPreview", Filters{Cards: true, Sort: "recommended", Facets: lows, Limit: 5, OmitTotal: true}},
 	} {
 		b.Run(scenario.name, func(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
 				rows, total, err := repo.Fetch(b.Context(), scenario.filters)
-				if err != nil || len(rows) == 0 || total < int64(len(rows)) {
+				if err != nil || len(rows) == 0 || (!scenario.filters.OmitTotal && total < int64(len(rows))) {
 					b.Fatalf("expected a populated page, got %d of %d, error %v", len(rows), total, err)
 				}
 			}

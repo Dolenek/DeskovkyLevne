@@ -168,7 +168,10 @@ SEO canonical link with the resolved canonical slug.
 - Three independent in-stock collections show 30-day lows, verified price drops and
   newly tracked games, in that order. Cards follow the heading and catalog link directly.
   Each displays up to five cards on desktop or four below the desktop breakpoint.
-  Empty sections are omitted. Each section links to its filtered catalog. See [eligibility](../domain/product-model.md#search-and-filtering-semantics).
+  Empty sections are omitted. These previews request [catalog cards without
+  totals](../api/http-api.md#get-apiv1catalog). Each section links to its
+  filtered catalog, which requests an exact count for pagination. See
+  [eligibility](../domain/product-model.md#search-and-filtering-semantics).
 - Filtered catalog sends price range, availability, discounted state, player-count buckets, playtime buckets, age buckets, and canonical category slugs to the API for server-side filtering.
 - The grid and slider request the same sorted filter values. The price-range
   request excludes the query, price inputs, sort order and page.

@@ -26,6 +26,9 @@ func catalogCacheKey(filters catalog.Filters) string {
 		fmt.Sprintf("l:%d", filters.Limit),
 		fmt.Sprintf("o:%d", filters.Offset),
 	}
+	if filters.OmitTotal {
+		parts = append(parts, "count:none")
+	}
 	return "catalog:" + strings.Join(parts, ";")
 }
 

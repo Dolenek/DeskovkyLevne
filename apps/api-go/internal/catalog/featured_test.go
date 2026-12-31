@@ -22,7 +22,7 @@ func TestCatalogProjectsOfferSellerOnlyOnCanonicalRelation(t *testing.T) {
 		defaultSummaryRelation:        "offer_seller as offer_seller",
 		"public.catalog_slug_summary": "null::text as offer_seller",
 	} {
-		query, _ := buildRowsQuery(relation, "", nil, Filters{Limit: 12})
+		query, _ := buildRowsQuery(relation, Filters{Limit: 12})
 		if !strings.Contains(query, projection) {
 			t.Fatalf("missing %s in %s", projection, query)
 		}

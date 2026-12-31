@@ -1,5 +1,5 @@
 import { useAsyncResource } from "../../hooks/useAsyncResource";
-import { fetchFilteredCatalogIndex } from "../../services/api/catalogApi";
+import { fetchCatalogPreview } from "../../services/api/catalogApi";
 import { buildCatalogStatePath, readCatalogSelection } from "../../routing/catalogState";
 import { buildSeriesFromCatalogIndexRow } from "../../utils/catalogTransforms";
 import type { ProductSeries } from "../../types/product";
@@ -13,7 +13,7 @@ const collection = (title: TranslationKey, sort: CatalogSort,
     ...readCatalogSelection(""), availabilityFilter: "available", sort, priceMovementFilter: priceMovement,
   }),
   load: async (signal: AbortSignal) => {
-    const { rows } = await fetchFilteredCatalogIndex(0, 5, {
+    const rows = await fetchCatalogPreview(5, {
       availability: "available", sort, priceMovement,
     }, signal);
     return rows.map(buildSeriesFromCatalogIndexRow);

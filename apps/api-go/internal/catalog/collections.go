@@ -5,7 +5,9 @@ import (
 	"strings"
 )
 
-const recommendedOrder = "(is_available and latest_price is not null) desc nulls last, latest_price is null, seller_count desc nulls last, "
+const nameOrder = "product_name asc, product_name_normalized asc"
+const popularityOrder = "seller_count desc nulls last, " + nameOrder
+const recommendedOrder = "(is_available and latest_price is not null) desc nulls last, latest_price is null, " + popularityOrder
 
 // A legacy relation cannot identify the selected seller. Fail closed.
 func listings(relation string) string {
@@ -49,6 +51,24 @@ func priceMovementClause(relation, movement string) string {
 		return "false"
 	}
 	return ""
+}
+
+func catalogCandidates(relation string, filters Filters) (string, string, []any) {
+	if isCatalogState(relation) && filters.OmitTotal && filters.Offset == 0 &&
+		filters.PriceMovement == "low_30d" && filters.Availability == "available" &&
+		filters.Sort == "recommended" && filters.Query == "" && filters.RandomSeed == nil {
+		// All qualifying offers are priced and available, so only popularity
+		// and the name/slug tie-breaks matter. OFFSET 0 keeps the history
+		// predicate outside the sort so LIMIT can stop after enough matches.
+		filters.PriceMovement = ""
+		where, args := buildWhere(relation, filters)
+		candidates := `(select product_name_normalized, product_name, seller_count,
+ latest_price, currency_code, offer_seller from ` + relation + where + `
+ order by ` + popularityOrder + ` offset 0) listing where ` + lowPriceCondition
+		return candidates, popularityOrder, args
+	}
+	where, args := buildWhere(relation, filters)
+	return listings(relation) + where, catalogOrderSQL(filters.Sort), args
 }
 
 func catalogProjection(cards bool, offerSeller string) string {

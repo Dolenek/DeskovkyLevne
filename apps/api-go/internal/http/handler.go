@@ -64,13 +64,12 @@ func (h *Handler) Catalog(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows, total, err := h.service.Catalog(r.Context(), filters)
-	writePublicResult(w, r, 60, 120, err, map[string]any{
-		"rows":           rows,
-		"total":          total,
-		"total_estimate": total,
-		"limit":          filters.Limit,
-		"offset":         filters.Offset,
-	})
+	response := map[string]any{"rows": rows, "limit": filters.Limit, "offset": filters.Offset}
+	if !filters.OmitTotal {
+		response["total"] = total
+		response["total_estimate"] = total
+	}
+	writePublicResult(w, r, 60, 120, err, response)
 }
 
 func (h *Handler) CatalogOverview(w http.ResponseWriter, r *http.Request) {

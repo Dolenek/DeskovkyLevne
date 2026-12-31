@@ -166,9 +166,7 @@ func TestBuildRowsQueryUsesSeededRandomOrder(t *testing.T) {
 	seed := int64(123)
 	query, args := buildRowsQuery(
 		"public.catalog_slug_state",
-		" where is_available = true",
-		nil,
-		Filters{Limit: 12, Offset: 0, RandomSeed: &seed},
+		Filters{Facets: Facets{Availability: "available"}, Limit: 12, Offset: 0, RandomSeed: &seed},
 	)
 
 	expectedFragments := []string{

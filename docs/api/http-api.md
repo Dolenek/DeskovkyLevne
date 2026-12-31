@@ -70,6 +70,8 @@ Query parameters:
   and 120 characters per value; filtering happens before totals and pagination
 - `sort`: `name` (API default), `recommended`, `discount`, `newest`, `price_asc` or `price_desc`
 - `view=cards` selects a lightweight response. Omit it for the complete row.
+- `count=exact` (default) includes the filtered total. `count=none` omits both
+  `total` and `total_estimate` and returns the same ordered rows, limit and offset.
 - `random_seed`: deterministic pseudo-random ordering for small selections; takes
   precedence over `sort`
 
@@ -89,9 +91,9 @@ Name ordering is stable by product name and canonical slug. Price ordering appli
 to the complete filtered result set. Both directions put CZK first, then other
 currency codes alphabetically, then unknown currencies. Amounts sort within each
 currency. Missing prices come last overall. Name and canonical slug break ties.
-Cache keys include the sort value. The exact total
-is calculated with the page query; an out-of-range non-zero offset uses a
-fallback count query.
+Cache keys distinguish sort and count mode. The default query calculates the
+exact total with the page. An out-of-range non-zero offset uses a fallback
+count query only in exact mode.
 Catalog `q` uses the same 120-character limit as search suggestions.
 For a confirmed closed retailer the product detail retains seller history
 with null `latest_price` and `source_url`. It has no purchasable offer.

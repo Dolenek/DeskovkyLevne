@@ -11,14 +11,8 @@ import (
 
 var searchTokenSeparatorPattern = regexp.MustCompile(`[^a-z0-9]+`)
 
-func buildRowsQuery(
-	relation string,
-	whereSQL string,
-	args []any,
-	filters Filters,
-) (string, []any) {
-	rowArgs := append([]any{}, args...)
-	orderSQL := catalogOrderSQL(filters.Sort)
+func buildRowsQuery(relation string, filters Filters) (string, []any) {
+	candidates, orderSQL, rowArgs := catalogCandidates(relation, filters)
 	if filters.RandomSeed != nil {
 		rowArgs = append(rowArgs, *filters.RandomSeed)
 		orderSQL = fmt.Sprintf(
@@ -32,24 +26,27 @@ func buildRowsQuery(
 		}
 	}
 	paging := fmt.Sprintf("limit $%d offset $%d", len(rowArgs)+1, len(rowArgs)+2)
-	query := catalogPageSQL(relation, whereSQL, orderSQL, paging, filters.Cards)
+	query := catalogPageSQL(relation, candidates, orderSQL, paging, filters)
 	return query, append(rowArgs, filters.Limit, filters.Offset)
 }
 
-func catalogPageSQL(relation, whereSQL, orderSQL, paging string, cards bool) string {
-	source := listings(relation)
-	matches := " from " + source + whereSQL + "\norder by " + orderSQL + "\n" + paging
+func catalogPageSQL(relation, candidates, orderSQL, paging string, filters Filters) string {
+	total := "count(*) over() as total_count"
+	if filters.OmitTotal {
+		total = "0::bigint as total_count"
+	}
+	matches := total + " from " + candidates + "\norder by " + orderSQL + "\n" + paging
 	if !isCatalogState(relation) {
-		return catalogProjection(cards, "null::text") + "count(*) over() as total_count" + matches + ";"
+		return catalogProjection(filters.Cards, "null::text") + matches + ";"
 	}
 
 	// Only the canonical state guarantees one row per slug. Keep bulky fields
 	// out of the count window and sort, then restore order after the key lookup.
 	return `with page as (
- select product_name_normalized as page_slug, count(*) over() as total_count` + matches + `
+ select product_name_normalized as page_slug, ` + matches + `
 )
-` + catalogProjection(cards, "offer_seller") + `page.total_count
-from ` + source + `
+` + catalogProjection(filters.Cards, "offer_seller") + `page.total_count
+from ` + listings(relation) + `
 join page on page.page_slug = listing.product_name_normalized
 order by ` + orderSQL + ";"
 }
@@ -159,20 +156,19 @@ func buildSearchClause(args *[]any, query string) string {
 }
 
 func catalogOrderSQL(sort string) string {
-	const tieBreak = "product_name asc, product_name_normalized asc"
 	const currencies = "latest_price is null, (currency_code = 'CZK') desc nulls last, currency_code collate \"C\" asc nulls last, "
 	switch sort {
 	case "recommended":
-		return recommendedOrder + tieBreak
+		return recommendedOrder
 	case "discount":
-		return "drops.drop_ratio desc nulls last, " + recommendedOrder + tieBreak
+		return "drops.drop_ratio desc nulls last, " + recommendedOrder
 	case "newest":
-		return firstObservationOrder + recommendedOrder + tieBreak
+		return firstObservationOrder + recommendedOrder
 	case "price_asc":
-		return currencies + "latest_price::double precision asc nulls last, " + tieBreak
+		return currencies + "latest_price::double precision asc nulls last, " + nameOrder
 	case "price_desc":
-		return currencies + "latest_price::double precision desc nulls last, " + tieBreak
+		return currencies + "latest_price::double precision desc nulls last, " + nameOrder
 	default:
-		return tieBreak
+		return nameOrder
 	}
 }

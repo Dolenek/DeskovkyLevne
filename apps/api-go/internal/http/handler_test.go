@@ -200,6 +200,37 @@ func TestHandlerCatalogParsesRequestedFilterParams(t *testing.T) {
 	}
 }
 
+func TestCatalogCountMode(t *testing.T) {
+	var captured catalog.Filters
+	handler := NewHandler(&fakeService{
+		catalog: func(_ context.Context, filters catalog.Filters) ([]catalog.Row, int64, error) {
+			captured = filters
+			return []catalog.Row{}, 25, nil
+		},
+	}, 200)
+
+	keys := make(map[string]string)
+	for _, mode := range []string{"", "exact", "none"} {
+		recorder := httptest.NewRecorder()
+		handler.Catalog(recorder, httptest.NewRequest(http.MethodGet, "/api/v1/catalog?count="+mode, nil))
+		var response map[string]json.RawMessage
+		if recorder.Code != http.StatusOK || json.Unmarshal(recorder.Body.Bytes(), &response) != nil {
+			t.Fatalf("count=%s: %s", mode, recorder.Body)
+		}
+		expected := "25"
+		if mode == "none" {
+			expected = ""
+		}
+		if captured.OmitTotal != (mode == "none") || string(response["total"]) != expected || string(response["total_estimate"]) != expected {
+			t.Fatalf("count=%s: %+v %s", mode, captured, recorder.Body)
+		}
+		keys[mode] = catalogCacheKey(captured)
+	}
+	if keys[""] != keys["exact"] || keys["none"] == keys["exact"] {
+		t.Fatalf("incorrect count cache keys: %v", keys)
+	}
+}
+
 func TestHandlerProductDetailValidationError(t *testing.T) {
 	handler := NewHandler(&fakeService{}, 200)
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/products/", nil)

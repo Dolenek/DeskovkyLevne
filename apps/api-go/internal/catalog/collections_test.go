@@ -9,8 +9,7 @@ import (
 
 func TestCardQuery(t *testing.T) {
 	filters := Filters{Cards: true, Sort: "recommended", Query: "Žlutá hra", Limit: 24, Offset: 24}
-	where, args := buildWhere(defaultSummaryRelation, filters)
-	sql, params := buildRowsQuery(defaultSummaryRelation, where, args, filters)
+	sql, params := buildRowsQuery(defaultSummaryRelation, filters)
 	for _, fragment := range []string{"suggestion_title = $3", "is_available and latest_price is not null", "seller_count desc", "limit $4 offset $5", "gameLanguage"} {
 		if !strings.Contains(sql, fragment) {
 			t.Fatalf("missing %s: %s", fragment, sql)
@@ -83,17 +82,27 @@ func checkCollections(t *testing.T, pool *pgxpool.Pool) {
 			Facets: Facets{PriceMovement: scenario.movement, Availability: "available"},
 			Cards:  true, Sort: scenario.sort, Limit: 1,
 		}
-		where, args := buildWhere("catalog_slug_state", filters)
-		query, params := buildRowsQuery("catalog_slug_state", where, args, filters)
-		query = strings.ReplaceAll(query, "public.catalog_price_drops", "pg_temp.fixture_drops")
-		rows, err := pool.Query(ctx, strings.ReplaceAll(query, "public.catalog_daily_price_history", "pg_temp.checks"), params...)
-		if err != nil {
-			t.Fatal(err)
-		}
-		products, _, err := collectRows(rows)
-		rows.Close()
-		if err != nil || len(products) != 1 || *products[0].ProductNameNormalized != scenario.want {
-			t.Fatalf("%+v: %v %+v", scenario, err, products)
-		}
+		checkCollectionPage(t, pool, filters, scenario.want)
+		filters.OmitTotal = true
+		checkCollectionPage(t, pool, filters, scenario.want)
+	}
+}
+
+func checkCollectionPage(t *testing.T, pool *pgxpool.Pool, filters Filters, want string) {
+	t.Helper()
+	query, params := buildRowsQuery("catalog_slug_state", filters)
+	query = strings.ReplaceAll(query, "public.catalog_price_drops", "pg_temp.fixture_drops")
+	query = strings.ReplaceAll(query, "public.catalog_daily_price_history", "pg_temp.checks")
+	rows, err := pool.Query(t.Context(), query, params...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	products, total, err := collectRows(rows)
+	if err != nil || len(products) != 1 || *products[0].ProductNameNormalized != want {
+		t.Fatalf("%+v: expected %s, got %v %+v", filters, want, err, products)
+	}
+	if (total == 0) != filters.OmitTotal {
+		t.Fatalf("%+v: unexpected total %d", filters, total)
 	}
 }
