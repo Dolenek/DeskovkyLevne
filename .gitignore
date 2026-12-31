@@ -13,6 +13,7 @@ dist/
 !**/.env.example
 
 # Logs / diagnostics
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -25,6 +26,7 @@ Thumbs.db
 .vscode/
 
 # Coverage / reports
+/reports/
 coverage/
 .nyc_output/
 playwright-report/
