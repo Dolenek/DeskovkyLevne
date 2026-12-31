@@ -33,12 +33,19 @@ const sellerPrices = (rows: ProductRow[], points: SellerSeries["points"]) => {
 };
 
 const sellerDetails = (rows: ProductRow[]) => {
-  let availabilityLabel = rows[0].availability_label ?? null;
+  // Compact histories repeat the same seller fields on every day. Legacy
+  // observations can change either field independently.
+  const first = rows[0];
+  const sharedDetails = rows.every(row =>
+    row.availability_label === first.availability_label &&
+    row.supplementary_parameters === first.supplementary_parameters
+  );
+  let availabilityLabel = first.availability_label ?? null;
   let availabilityAt = -Infinity;
   let parametersAt = -Infinity;
   let supplementaryParameters: SupplementaryParameter[] = [];
   let categoryTags: string[] = [];
-  for (const row of rows) {
+  for (const row of sharedDetails ? [first] : rows) {
     const checkedAt = Date.parse(row.scraped_at);
     if (checkedAt >= availabilityAt) {
       availabilityLabel = row.availability_label ?? null;

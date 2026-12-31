@@ -58,6 +58,39 @@ describe("product series regressions", () => {
     });
   });
 
+  test("shared seller details are read once while every price day is retained", () => {
+    let reads = 0;
+    const parameters = {
+      get age() {
+        reads += 1;
+        return 8;
+      },
+    };
+    const [series] = buildProductSeries(["01", "02", "03"].map(day => productRow({
+      price_date: `2026-07-${day}`, scraped_at: `2026-07-${day}`,
+      supplementary_parameters: parameters,
+    })));
+
+    expect(series.points).toHaveLength(3);
+    expect(series.supplementaryParameters).toEqual([{ name: "age", value: "8" }]);
+    expect(reads).toBe(1);
+  });
+
+  test("a change to either shared field still uses the latest observation", () => {
+    const shared = { age: 8 };
+    const [series] = buildProductSeries([
+      productRow({ seller: "a", supplementary_parameters: shared }),
+      productRow({ seller: "a", supplementary_parameters: shared,
+        scraped_at: "2026-07-18", availability_label: null }),
+      productRow({ seller: "b", supplementary_parameters: shared }),
+      productRow({ seller: "b", supplementary_parameters: { age: 10 }, scraped_at: "2026-07-18" }),
+    ]);
+
+    expect(series.sellers.find(shop => shop.seller === "a")?.availabilityLabel).toBeNull();
+    expect(series.sellers.find(shop => shop.seller === "b")?.supplementaryParameters)
+      .toEqual([{ name: "age", value: "10" }]);
+  });
+
   test("keeps current offers and presentation when a seller has no chart points", () => {
     const [series] = buildProductSeries([
       productRow({

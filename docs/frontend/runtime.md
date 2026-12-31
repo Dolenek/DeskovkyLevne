@@ -224,8 +224,11 @@ SEO canonical link with the resolved canonical slug.
 - The API client accepts compact seller histories and legacy rows. It retains
   seller prices, list price and currency independently of each point's amount
   and currency. An empty history contributes seller fields without a chart point.
-- The product-series builder groups observations by slug, then by seller. Each
-  seller keeps the first point for a duplicate date. The product inherits the
+- The product-series builder groups observations by slug, then by seller.
+  It processes availability and supplementary parameters once when every
+  observation for the seller shares both values. When either varies, it checks
+  the observation dates to resolve each field independently. Each seller
+  keeps the first point for a duplicate date. The product inherits the
   primary seller's prices and independently selects its cover and description
   in presentation order. API 404 responses render the not-found state.
 - When multiple [editions](../domain/product-model.md#language-editions) are
