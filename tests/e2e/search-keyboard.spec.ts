@@ -128,6 +128,32 @@ const mockKeyboardSearchApi = async (
   });
 };
 
+test("editing removes stale suggestions before the next request", async ({ page }) => {
+  await mockKeyboardSearchApi(page);
+  const queries: string[] = [];
+  await page.route("**/api/v1/search/suggest**", route => {
+    const query = new URL(route.request().url()).searchParams.get("q") ?? "";
+    queries.push(query);
+    return fulfillJson(route, { rows: [query === "alpha" ? alphaRow : betaRow] });
+  });
+  await page.goto("/deskove-hry?q=alpha");
+  await expect(page.getByRole("heading", { name: "Alpha Game" })).toBeVisible();
+  expect(queries).toEqual([]);
+  const input = page.getByRole("textbox");
+  await input.focus();
+  const suggestion = page.locator("[data-search-result-row]");
+  await expect(suggestion).toContainText("Alpha Game");
+  await input.fill("beta");
+  expect(await suggestion.count()).toBe(0);
+  await expect(suggestion).toContainText("Beta Game");
+  await input.fill("b");
+  expect(await suggestion.count()).toBe(0);
+  await expect(page.getByText("procházet návrhy")).toHaveCount(0);
+  await input.fill("alpha");
+  await expect(suggestion).toContainText("Alpha Game");
+  expect(queries).toEqual(["alpha", "beta"]);
+});
+
 test("the API's exact match stays ahead of in-stock suggestions", async ({ page }) => {
   await mockKeyboardSearchApi(page);
   await page.route("**/api/v1/search/suggest**", (route) =>

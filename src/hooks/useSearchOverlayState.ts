@@ -21,9 +21,12 @@ export const useSearchOverlayState = (
 ): UseSearchOverlayStateResult => {
   const [searchValue, setSearchValue] = useState(initialQuery);
   const [searchActive, setSearchActive] = useState(false);
-  const debouncedQuery = useDebouncedValue(searchValue, 400).trim();
+  const query = searchValue.trim();
+  const debouncedQuery = useDebouncedValue(query, 400);
+  const overlayVisible = searchActive && query.length >= 2 && debouncedQuery.length >= 2;
+  const waitingForInput = query !== debouncedQuery;
   const { results, loading, error, reload } = useCatalogSearch({
-    query: debouncedQuery,
+    query: overlayVisible && !waitingForInput ? query : "",
     availabilityFilter: "all",
     limit: candidateLimit,
   });
@@ -31,7 +34,6 @@ export const useSearchOverlayState = (
     () => uniqueSeriesBySlug(results).slice(0, candidateLimit),
     [candidateLimit, results]
   );
-  const overlayVisible = searchActive && debouncedQuery.length >= 2;
 
   return {
     searchValue,
@@ -39,7 +41,7 @@ export const useSearchOverlayState = (
     setSearchActive,
     overlayVisible,
     overlayResults,
-    loading,
+    loading: waitingForInput || loading,
     error,
     reload,
     debouncedQuery,

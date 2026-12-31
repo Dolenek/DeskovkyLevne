@@ -91,8 +91,11 @@ SEO canonical link with the resolved canonical slug.
 - API-backed catalog, search overlay, landing product blocks, and product
   detail use skeleton loading states. Product images keep a skeleton placeholder
   until each image load either succeeds or fails.
-- The desktop header uses a three-zone layout with centered search. Search
-  overlay activates on debounced input and shows suggestions.
+- The desktop header uses a three-zone layout with centered search. Only an
+  active search requests suggestions after the input settles for 400 ms.
+  Editing replaces previous suggestions with a loading state during that
+  interval. Fewer than two trimmed characters close the panel immediately.
+  Opening or restoring a results page does not prefetch suggestions.
 - The `/` key focuses the header search from non-editable page content. While
   suggestions are open, arrow keys move the highlighted suggestion and
   `Escape` closes the overlay without clearing the query. Enter in any search
