@@ -64,7 +64,7 @@ func catalogProjection(cards bool, offerSeller string) string {
  'minPlayers',min_players,'maxPlayers',max_players,'minPlaytime',min_playtime_minutes,
  'maxPlaytime',max_playtime_minutes,'minAge',min_age)),
  ` + offerSeller + ` as offer_seller, '[]'::jsonb, coalesce(category_tags, '{}'::text[]),
- coalesce(seller_count,1), drops.discount, count(*) over()::bigint from `
+ coalesce(seller_count,1), drops.discount, `
 }
 
 func titleRank(relation string, position int) string {

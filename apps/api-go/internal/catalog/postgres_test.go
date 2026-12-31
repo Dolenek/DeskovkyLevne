@@ -30,6 +30,32 @@ func TestPostgresCatalog(t *testing.T) {
 	checkSuggestionRanking(t, ctx, repo)
 	checkPriceCurrencies(t, ctx, repo)
 	checkCollections(t, pool)
+	checkCatalogPages(t, repo)
+}
+
+func checkCatalogPages(t *testing.T, repo *Repository) {
+	t.Helper()
+	for _, cards := range []bool{false, true} {
+		filters := Filters{
+			Facets: Facets{Availability: "available"}, Query: "game",
+			Cards: cards, Sort: "recommended", Offset: 1, Limit: 2,
+		}
+		rows, total, err := repo.Fetch(t.Context(), filters)
+		if err != nil || len(rows) != 2 || total != 3 {
+			t.Fatalf("cards=%t: %d rows, total %d, error %v", cards, len(rows), total, err)
+		}
+		for position, slug := range []string{"alias", "stock"} {
+			row := rows[position]
+			if *row.ProductNameNormalized != slug || (row.ProductNameSearch == nil) != cards {
+				t.Fatalf("cards=%t: expected %s at position %d, got %+v", cards, slug, position, row)
+			}
+		}
+		filters.Offset = 3
+		rows, total, err = repo.Fetch(t.Context(), filters)
+		if err != nil || len(rows) != 0 || total != 3 {
+			t.Fatalf("cards=%t: empty page returned %d rows, total %d, error %v", cards, len(rows), total, err)
+		}
+	}
 }
 
 func seedTestCatalog(t *testing.T, ctx context.Context, pool *pgxpool.Pool) {

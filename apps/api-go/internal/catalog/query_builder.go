@@ -31,16 +31,27 @@ func buildRowsQuery(
 			orderSQL = titleRank(relation, len(rowArgs)) + orderSQL
 		}
 	}
-	limitPlaceholder := fmt.Sprintf("$%d", len(rowArgs)+1)
-	offsetPlaceholder := fmt.Sprintf("$%d", len(rowArgs)+2)
-	offerSeller := "null::text"
-	if isCatalogState(relation) {
-		offerSeller = "offer_seller"
-	}
-	query := catalogProjection(filters.Cards, offerSeller) + listings(relation) + whereSQL + `
-order by ` + orderSQL + `
-limit ` + limitPlaceholder + ` offset ` + offsetPlaceholder + `;`
+	paging := fmt.Sprintf("limit $%d offset $%d", len(rowArgs)+1, len(rowArgs)+2)
+	query := catalogPageSQL(relation, whereSQL, orderSQL, paging, filters.Cards)
 	return query, append(rowArgs, filters.Limit, filters.Offset)
+}
+
+func catalogPageSQL(relation, whereSQL, orderSQL, paging string, cards bool) string {
+	source := listings(relation)
+	matches := " from " + source + whereSQL + "\norder by " + orderSQL + "\n" + paging
+	if !isCatalogState(relation) {
+		return catalogProjection(cards, "null::text") + "count(*) over() as total_count" + matches + ";"
+	}
+
+	// Only the canonical state guarantees one row per slug. Keep bulky fields
+	// out of the count window and sort, then restore order after the key lookup.
+	return `with page as (
+ select product_name_normalized as page_slug, count(*) over() as total_count` + matches + `
+)
+` + catalogProjection(cards, "offer_seller") + `page.total_count
+from ` + source + `
+join page on page.page_slug = listing.product_name_normalized
+order by ` + orderSQL + ";"
 }
 
 const catalogRowsSelect = `
@@ -66,9 +77,7 @@ select
   %s as offer_seller,
   coalesce(price_points, '[]'::jsonb),
   coalesce(category_tags, '{}'::text[]),
-  coalesce(seller_count, 1), drops.discount,
-  count(*) over()::bigint as total_count
-from `
+  coalesce(seller_count, 1), drops.discount, `
 
 func buildWhere(relation string, filters Filters) (string, []any) {
 	clauses := make([]string, 0, 8)
@@ -160,9 +169,9 @@ func catalogOrderSQL(sort string) string {
 	case "newest":
 		return firstObservationOrder + recommendedOrder + tieBreak
 	case "price_asc":
-		return currencies + "latest_price asc nulls last, " + tieBreak
+		return currencies + "latest_price::double precision asc nulls last, " + tieBreak
 	case "price_desc":
-		return currencies + "latest_price desc nulls last, " + tieBreak
+		return currencies + "latest_price::double precision desc nulls last, " + tieBreak
 	default:
 		return tieBreak
 	}

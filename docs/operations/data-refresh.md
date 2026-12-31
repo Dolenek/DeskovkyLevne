@@ -154,6 +154,12 @@ refresh materialized view concurrently public.product_catalog_index;
   `TEST_CATALOG_DATABASE_URL` to an isolated migrated database and run
   `go test ./internal/catalog -count=1` from `apps/api-go` to exercise ranking,
   currency filters, bounds and pagination against a temporary catalog.
+- To measure uncached catalog reads, use the same test variable with an
+  isolated, populated catalog that includes 30-day lows. From `apps/api-go`,
+  run `go test ./internal/catalog -run '^$' -bench '^BenchmarkCatalogPages$' -count=5`.
+  The benchmark opens read-only sessions and measures the grid, price ordering
+  and homepage collections. Keep the fixture and database settings fixed
+  between runs.
 - Compare `catalog_slug_state.latest_scraped_at`, price and currency with the
   row for `offer_seller`. Use `updated_at` for the catalog write time.
 - Check that repeated featured requests return distinct slugs per response

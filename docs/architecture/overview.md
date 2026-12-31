@@ -99,7 +99,10 @@ checks and rollback. See [Continuous Deployment](../operations/continuous-deploy
 ## Catalog Navigation and Ordering
 The frontend serializes filters, sort and page into the catalog URL and restores
 scroll positions from browser history. The API applies catalog filters and ordering
-before pagination and isolates cache entries by sort and projection. The
-homepage collections use the same card queries and ordering as the linked catalog.
+before pagination and isolates cache entries by sort and projection. For the
+canonical catalog, one SQL statement counts matches and selects an ordered
+page of slugs, then reads the requested fields by slug and repeats the order
+for that page. This keeps images, parameters and history out of the count
+window. The homepage collections use the same card queries and ordering as the linked catalog.
 The random game preview loads independently from the featured product pool. See
 [Frontend Runtime](../frontend/runtime.md) and [HTTP API](../api/http-api.md).
