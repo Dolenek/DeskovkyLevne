@@ -23,13 +23,28 @@ type FeaturedRow struct {
 
 func buildFeaturedQuery(relation string, productCodes []string, limit int) (string, []any) {
 	where, args := buildWhere(relation, Filters{Facets: Facets{Availability: "available", ProductCodes: productCodes}})
-	query := `select product_name_normalized, product_name, currency_code, availability_label,
+	eligible := where + " and latest_price is not null"
+	poolLimit := fmt.Sprintf(" limit $%d", len(args)+1)
+	args = append(args, limit)
+	products := `select product_name_normalized, product_name, currency_code, availability_label,
    latest_price::double precision, previous_price::double precision,
    list_price_with_vat::double precision, hero_image_url,
    coalesce(category_tags[1:1], '{}'::text[]), coalesce(seller_count, 1), drops.discount
- from ` + listings(relation) + where + ` and latest_price is not null
- order by random() limit $` + fmt.Sprint(len(args)+1)
-	return query, append(args, limit)
+ from ` + listings(relation)
+	if !isCatalogState(relation) {
+		return products + eligible + " order by random()" + poolLimit, args
+	}
+
+	// One row per canonical slug lets us draw the pool before reading card
+	// fields or matching the selected offer against its discount evidence.
+	query := `with pool as (
+ select product_name_normalized as pool_slug, random() as draw
+ from ` + relation + eligible + " order by draw" + poolLimit + `
+)
+` + products + `
+ join pool on pool.pool_slug = listing.product_name_normalized
+ order by pool.draw`
+	return query, args
 }
 
 func (r *Repository) FetchFeatured(ctx context.Context, productCodes []string, limit int) ([]FeaturedRow, error) {

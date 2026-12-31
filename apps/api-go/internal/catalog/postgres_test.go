@@ -32,6 +32,27 @@ func TestPostgresCatalog(t *testing.T) {
 	checkCollections(t, pool)
 	checkCatalogPages(t, repo)
 	checkLowPriceDates(t, pool)
+	checkFeaturedPool(t, pool, repo)
+}
+
+func checkFeaturedPool(t *testing.T, pool *pgxpool.Pool, repo *Repository) {
+	t.Helper()
+	_, err := pool.Exec(t.Context(), `
+update pg_temp.catalog_slug_state set product_code = 'code-' || product_name_normalized;
+insert into pg_temp.catalog_slug_state (product_name_normalized, product_code, is_available, is_preorder, category_tags, updated_at)
+values ('unpriced', 'code-unpriced', true, false, '{}', now())`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	codes := []string{"code-stock", "code-exact", "code-unpriced"}
+	poolRows, err := repo.FetchFeatured(t.Context(), codes, 100)
+	if err != nil || len(poolRows) != 1 || poolRows[0].Slug != "stock" || poolRows[0].LatestPrice != 800 {
+		t.Fatalf("filtered pool: %+v, error %v", poolRows, err)
+	}
+	rows, err := repo.FetchFeatured(t.Context(), nil, 2)
+	if err != nil || len(rows) != 2 || rows[0].Slug == rows[1].Slug {
+		t.Fatalf("expected two distinct products, got %+v, error %v", rows, err)
+	}
 }
 
 func checkCatalogPages(t *testing.T, repo *Repository) {

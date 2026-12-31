@@ -36,8 +36,10 @@
    singleflight cache-miss coalescing, cache diagnostics, and a versioned cache
    namespace. The shared cache loader discards partial repository results on
    failure. Errors are returned to callers and never written to Redis.
-   Featured requests share a cached candidate pool. Go samples each response
-   separately. See [Featured products](../api/http-api.md#get-apiv1catalogfeatured).
+   Featured requests share a cached candidate pool. In the canonical catalog,
+   PostgreSQL draws eligible slugs before loading card fields and discounts
+   for that pool. Go samples each response separately.
+   See [Featured products](../api/http-api.md#get-apiv1catalogfeatured).
 6. Product detail responses nest compact history below seller metadata; the
   frontend expands this transport shape into independent seller and currency series.
 7. PostgreSQL projects [verified drops](../domain/product-model.md#verified-price-drops)
