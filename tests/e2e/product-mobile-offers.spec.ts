@@ -73,3 +73,16 @@ test("mobile detail prioritizes available offers and fits all seller histories",
   await expect(stats.getByRole("rowheader")).toHaveCount(9);
   await expect(stats.getByText("shop-9")).toHaveCount(0);
 });
+
+test("all tied in-stock offers in the winning currency get a trophy", async ({ page }) => {
+  const product = productDetailResponseFromRows([
+    { ...rows[0], latest_price: 100 },
+    { ...rows[1], latest_price: 100 },
+    { ...rows[2], latest_price: 100 },
+    { ...rows[3], latest_price: 100, currency_code: "EUR" },
+  ]);
+  await page.route("**/api/v1/products/many-offers**", route => route.fulfill({ json: product }));
+  await page.goto("/deskove-hry/many-offers");
+  const winners = page.locator("#nabidky p:has(svg.lucide-trophy)");
+  await expect(winners).toHaveText(["shop-1", "shop-2"]);
+});

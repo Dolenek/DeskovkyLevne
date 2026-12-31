@@ -1,3 +1,5 @@
+import type { Offer } from "../../shared/availability.mjs";
+
 interface LanguageVariant {
   slug: string;
   language: string;
@@ -91,21 +93,16 @@ interface ProductPoint {
   currency?: string | null;
 }
 
-export interface SellerSeries {
-  seller: string;
+export interface SellerSeries extends Offer {
   productCode: string | null;
   label: string;
-  currency?: string | null;
-  url?: string | null;
   listPrice: number | null;
   heroImage?: string | null;
-  availabilityLabel?: string | null;
   shortDescription?: string | null;
   galleryImages?: string[];
   supplementaryParameters: SupplementaryParameter[];
   categoryTags: string[];
   points: ProductPoint[];
-  latestPrice: number | null;
   firstPrice: number | null;
   previousPrice: number | null;
   latestScrapedAt: string | null;

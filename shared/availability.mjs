@@ -39,3 +39,14 @@ export const compareOfferCurrencies = (left, right) => {
   if (left === "CZK" || right === "CZK") return left === "CZK" ? -1 : 1;
   return left < right ? -1 : 1;
 };
+
+export const isSellerAvailable = (seller) => getAvailabilityTone(seller.availabilityLabel) === "available";
+
+export const rankedOffers = (sellers) => sellers
+  .filter((seller) => seller.latestPrice !== null)
+  .sort((left, right) =>
+    Number(isSellerAvailable(right)) - Number(isSellerAvailable(left)) ||
+    compareOfferCurrencies(left.currency, right.currency) ||
+    (left.latestPrice ?? Infinity) - (right.latestPrice ?? Infinity) ||
+    (left.seller < right.seller ? -1 : left.seller > right.seller ? 1 : 0)
+  );

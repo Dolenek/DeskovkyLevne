@@ -1,10 +1,10 @@
 import { collectDistinctImages } from "../shared/product-images.mjs";
-import { compareOfferCurrencies, getAvailabilityTone, mapAvailabilityToSchema } from "../shared/availability.mjs";
+import { rankedOffers } from "../shared/availability.mjs";
+import { buildProductTitle, productDescription, productSchema } from "../shared/product-seo.mjs";
 import { fetchCatalogRows } from "./build-catalog.mjs";
 import { injectSeoTags, writeHtmlForRoute } from "./prerender-product-html.mjs";
 import {
   absoluteImageUrl,
-  sanitizeExternalHttpsUrl,
   sanitizeImageUrl,
 } from "../shared/public-url-safety.mjs";
 
@@ -72,24 +72,11 @@ export const toFinitePrice = (value) => {
   return Number.isFinite(numericValue) && numericValue >= 0 ? numericValue : null;
 };
 
-const formatPrice = (value, currency) => {
-  if (value === null) {
-    return null;
-  }
-  return new Intl.NumberFormat("cs-CZ", {
-    style: "currency",
-    currency: currency || "CZK",
-    maximumFractionDigits: 2,
-  }).format(value);
-};
-
-const sellerCountText = (count) =>
-  count === 1 ? "1 e-shopu" : `${count} e-shopech`;
-
-const truncateText = (value, limit = 200) => {
-  const clean = String(value).replace(/\s+/g, " ").trim();
-  return clean.length <= limit ? clean : `${clean.slice(0, limit - 3)}...`;
-};
+const formatPrice = (value, currency) => new Intl.NumberFormat("cs-CZ", {
+  style: "currency",
+  currency: currency || "CZK",
+  maximumFractionDigits: 2,
+}).format(value);
 
 const productLabel = (productRow) =>
   productRow.product_name?.trim() ||
@@ -97,94 +84,35 @@ const productLabel = (productRow) =>
   productRow.product_name_normalized?.trim() ||
   "Desková hra";
 
-const lowestSeller = (sellerRows) =>
-  sellerRows
-    .map((sellerRow) => ({
-      ...sellerRow,
-      comparablePrice: toFinitePrice(sellerRow.latest_price),
-    }))
-    .filter((sellerRow) => sellerRow.comparablePrice !== null)
-    .sort((left, right) =>
-      Number(getAvailabilityTone(right.availability_label) === "available") -
-      Number(getAvailabilityTone(left.availability_label) === "available") ||
-      compareOfferCurrencies(left.currency_code, right.currency_code) ||
-      left.comparablePrice - right.comparablePrice ||
-      (left.seller < right.seller ? -1 : left.seller > right.seller ? 1 : 0)
-    )[0] ??
-  null;
-
-const buildDescription = (label, productRow, sellerRows) => {
-  const sellerCount = Math.max(
-    Number(productRow.seller_count) || sellerRows.length || 1,
-    1
-  );
-  const seller = lowestSeller(sellerRows);
-  const price = seller ? formatPrice(seller.comparablePrice, seller.currency_code) : null;
-  if (price) {
-    return truncateText(
-      `Srovnejte nabídky hry ${label} v ${sellerCountText(sellerCount)}. Nejlevněji aktuálně ${price}. Sledujte dostupnost a historii cen.`
-    );
-  }
-  return truncateText(
-    `Srovnejte nabídky hry ${label} v ${sellerCountText(sellerCount)}. Sledujte dostupnost a historii cen v českých obchodech.`
-  );
-};
-
-const buildStructuredData = (metadata, productRow, sellerRows, siteUrl) => {
-  const offers = sellerRows
-    .map((sellerRow) => {
-      const price = toFinitePrice(sellerRow.latest_price);
-      if (price === null) {
-        return null;
-      }
-      return {
-        "@type": "Offer",
-        url: sanitizeExternalHttpsUrl(sellerRow.source_url) ?? metadata.canonicalUrl,
-        priceCurrency: sellerRow.currency_code ?? productRow.currency_code ?? "CZK",
-        price,
-        availability: mapAvailabilityToSchema(sellerRow.availability_label),
-        itemCondition: "https://schema.org/NewCondition",
-        seller: {
-          "@type": "Organization",
-          name: sellerRow.seller ?? "unknown",
-        },
-      };
-    })
-    .filter(Boolean);
-
-  return {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: metadata.label,
-    description: metadata.description,
-    sku: productRow.product_code ?? productRow.product_name_normalized,
-    productID: productRow.product_name_normalized,
-    url: metadata.canonicalUrl,
-    image: metadata.images.map((image) => absoluteImageUrl(siteUrl, image)).filter(Boolean),
-    category: normalizeArray(productRow.category_tags),
-    offers,
-    inLanguage: "cs",
+const buildProductMetadata = (row, sellerRows, siteUrl) => {
+  const label = productLabel(row);
+  const canonicalUrl = `${siteUrl}/deskove-hry/${encodeURIComponent(row.product_name_normalized.trim())}`;
+  const images = collectProductImages(row, sellerRows);
+  const sellers = sellerRows.map((seller) => ({
+    seller: seller.seller,
+    latestPrice: toFinitePrice(seller.latest_price),
+    currency: seller.currency_code,
+    availabilityLabel: seller.availability_label,
+    url: seller.source_url,
+  }));
+  const lowest = rankedOffers(sellers)[0];
+  const price = lowest ? formatPrice(lowest.latestPrice, lowest.currency) : null;
+  const description = productDescription(label, Number(row.seller_count) || sellers.length, price);
+  const product = {
+    label, sellers,
+    primaryProductCode: row.product_code,
+    slug: row.product_name_normalized,
+    currency: row.currency_code,
+    categoryTags: normalizeArray(row.category_tags),
   };
-};
-
-const buildProductMetadata = (productRow, sellerRows, siteUrl) => {
-  const slug = productRow.product_name_normalized?.trim();
-  const label = productLabel(productRow);
-  const canonicalUrl = `${siteUrl}/deskove-hry/${encodeURIComponent(slug)}`;
-  const images = collectProductImages(productRow, sellerRows);
-  const description = buildDescription(label, productRow, sellerRows);
-  const metadata = {
-    slug,
-    label,
-    title: `${label} | Deskovky levně`,
-    description,
-    canonicalUrl,
+  return {
+    label, canonicalUrl, description,
+    title: buildProductTitle(product),
     imageUrl: absoluteImageUrl(siteUrl, images[0]),
-    images,
-  };
-  return {
-    ...metadata,
-    structuredData: buildStructuredData(metadata, productRow, sellerRows, siteUrl),
+    structuredData: productSchema(product, {
+      canonicalUrl, description,
+      images: images.map((image) => absoluteImageUrl(siteUrl, image)).filter(Boolean),
+    }),
   };
 };
 

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { ProductSeries, SellerSeries } from "../../src/types/product";
-import { currentOffers, lowestAvailableSeller } from "../../src/utils/productOffers";
+import { currentOffers, isSellerAvailable } from "../../src/utils/productOffers";
 import { productFacts, prioritizeParameters } from "../../src/utils/productFacts";
 
 const seller = (name: string, price: number | null, availability: string): SellerSeries => ({
@@ -27,13 +27,12 @@ it("prefers confirmed stock over cheaper unavailable and unknown offers", () => 
     seller("history", null, "Skladem"),
   ]);
   expect(currentOffers(series).map((entry) => entry.seller)).toEqual(["stock", "sold-out", "unknown"]);
-  expect(lowestAvailableSeller(series)?.seller).toBe("stock");
+  expect(currentOffers(series).find(isSellerAvailable)?.seller).toBe("stock");
 });
 it("preserves free offers and does not invent stock when none is confirmed", () => {
-  expect(lowestAvailableSeller(product([seller("free", 0, "https://schema.org/InStock")]))?.latestPrice).toBe(
-    0,
-  );
-  expect(lowestAvailableSeller(product([seller("preorder", 100, "Předobjednávka")]))).toBeNull();
+  const offers = currentOffers(product([seller("free", 0, "https://schema.org/InStock")]));
+  expect(offers.find(isSellerAvailable)?.latestPrice).toBe(0);
+  expect(isSellerAvailable(seller("preorder", 100, "Předobjednávka"))).toBe(false);
 });
 it("prioritizes gameplay facts and keeps secondary parameters accessible", () => {
   const parameters = [
@@ -52,7 +51,7 @@ it("prioritizes gameplay facts and keeps secondary parameters accessible", () =>
 
 it("does not highlight natural-language out-of-stock labels", () => {
   for (const label of ["Out of stock", "Není skladem", "Not in stock", "Pre-order"]) {
-    expect(lowestAvailableSeller(product([seller("shop", 10, label)]))).toBeNull();
+    expect(isSellerAvailable(seller("shop", 10, label))).toBe(false);
   }
 });
 
@@ -61,5 +60,5 @@ it("ranks stock first and compares prices within the preferred currency", () => 
   const eur = { ...seller("eu", 24.78, "In stock"), currency: "EUR" };
   const empty = { ...seller("empty", 1, "skladem 0 ks"), currency: "CZK" };
   expect(currentOffers(product([eur, empty, czk]))).toEqual([czk, eur, empty]);
-  expect(lowestAvailableSeller(product([empty, eur]))).toEqual(eur);
+  expect(currentOffers(product([empty, eur])).find(isSellerAvailable)).toEqual(eur);
 });

@@ -25,8 +25,12 @@ SEO canonical link with the resolved canonical slug.
   with seller count and the same selected price as the detail hero when
   available, canonical slug URL, product `og:type`, large Twitter card, and
   Product JSON-LD.
-- UI offer ordering, runtime Product JSON-LD, and build-time product previews
-  share availability classification from `shared/availability.mjs`. See the
+- Browser and build-time previews share product descriptions and Product
+  JSON-LD generation through `shared/product-seo.mjs`. The browser uses seller
+  display names and up to eight images. Static previews use seller identifiers
+  and all eligible images.
+- The UI and previews share offer ordering and availability classification
+  through `shared/availability.mjs`. See the
   [availability rules](../domain/product-model.md#current-offer-presentation).
 - Product social images use the same first-image rules as the visible gallery:
   prefer the hero image, then gallery images, normalize `/related/` image URLs
