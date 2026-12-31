@@ -3,7 +3,6 @@ package snapshots
 import (
 	"context"
 	"encoding/json"
-	"errors"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -176,8 +175,4 @@ func indexSellers(sellers []Seller) map[string]int {
 		indexes[sellers[index].Seller] = index
 	}
 	return indexes
-}
-
-func IsProductNotFound(err error) bool {
-	return errors.Is(err, ErrProductNotFound)
 }

@@ -45,7 +45,7 @@ func TestProductDetailPropagatesNotFoundWithoutCachingIt(t *testing.T) {
 
 	for range 2 {
 		_, err := service.ProductDetail(context.Background(), "missing", 0)
-		if !snapshots.IsProductNotFound(err) {
+		if !errors.Is(err, snapshots.ErrProductNotFound) {
 			t.Fatalf("expected not-found error, got %v", err)
 		}
 	}

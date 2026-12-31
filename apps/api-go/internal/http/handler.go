@@ -2,7 +2,6 @@ package http
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"unicode/utf8"
 
@@ -59,19 +58,13 @@ func (h *Handler) Version(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (h *Handler) Catalog(w http.ResponseWriter, r *http.Request) {
-	values := r.URL.Query()
-	filters, validationErr := parseCatalogFilters(values, h.maxPageSize)
-	if validationErr != nil {
-		writeValidationError(w, r, validationErr)
+	filters, err := parseCatalogFilters(r.URL.Query(), h.maxPageSize)
+	if err != nil {
+		writeValidationError(w, r, err)
 		return
 	}
 	rows, total, err := h.service.Catalog(r.Context(), filters)
-	if err != nil {
-		writeServiceError(w, r, err)
-		return
-	}
-	setPublicCache(w, 60, 120)
-	writeJSON(w, http.StatusOK, map[string]any{
+	writePublicResult(w, r, 60, 120, err, map[string]any{
 		"rows":           rows,
 		"total":          total,
 		"total_estimate": total,
@@ -82,139 +75,74 @@ func (h *Handler) Catalog(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) CatalogOverview(w http.ResponseWriter, r *http.Request) {
 	overview, err := h.service.CatalogOverview(r.Context())
-	if err != nil {
-		writeServiceError(w, r, err)
-		return
-	}
-	setPublicCache(w, 60, 120)
-	writeJSON(w, http.StatusOK, overview)
+	writePublicResult(w, r, 60, 120, err, overview)
 }
 
 func (h *Handler) SearchSuggest(w http.ResponseWriter, r *http.Request) {
 	values := r.URL.Query()
-	query, validationErr := validateSearchQuery(values.Get("q"))
-	if validationErr != nil {
-		writeValidationError(w, r, validationErr)
+	query, err := validateSearchQuery(values.Get("q"))
+	if err != nil {
+		writeValidationError(w, r, err)
 		return
 	}
 	if utf8.RuneCountInString(query) < 2 {
 		writeJSON(w, http.StatusOK, map[string]any{"rows": []any{}})
 		return
 	}
-	availability, validationErr := parseOptionalEnum(values, "availability")
-	if validationErr != nil {
-		writeValidationError(w, r, validationErr)
+	availability, err := parseOptionalEnum(values, "availability")
+	if err != nil {
+		writeValidationError(w, r, err)
 		return
 	}
-	productCodes, validationErr := parseProductCodes(values.Get("product_codes"))
-	if validationErr != nil {
-		writeValidationError(w, r, validationErr)
+	productCodes, err := parseProductCodes(values.Get("product_codes"))
+	if err != nil {
+		writeValidationError(w, r, err)
 		return
 	}
-	limit, validationErr := parseBoundedInt(values, "limit", 60, h.maxPageSize)
-	if validationErr != nil {
-		writeValidationError(w, r, validationErr)
+	limit, err := parseBoundedInt(values, "limit", 60, h.maxPageSize)
+	if err != nil {
+		writeValidationError(w, r, err)
 		return
 	}
 	rows, err := h.service.Search(r.Context(), query, availability, productCodes, limit)
-	if err != nil {
-		writeServiceError(w, r, err)
-		return
-	}
-	setPublicCache(w, 30, 60)
-	writeJSON(w, http.StatusOK, map[string]any{"rows": rows})
+	writePublicResult(w, r, 30, 60, err, map[string]any{"rows": rows})
 }
 
 func (h *Handler) ProductDetail(w http.ResponseWriter, r *http.Request) {
-	slug, validationErr := validateProductSlug(chi.URLParam(r, "slug"))
-	if validationErr != nil {
-		writeValidationError(w, r, validationErr)
-		return
-	}
-	values := r.URL.Query()
-	historyPoints, validationErr := parseProductHistoryPoints(values)
-	if validationErr != nil {
-		writeValidationError(w, r, validationErr)
-		return
-	}
-	detail, err := h.service.ProductDetail(
-		r.Context(),
-		slug,
-		historyPoints,
-	)
+	slug, err := validateProductSlug(chi.URLParam(r, "slug"))
 	if err != nil {
-		writeServiceError(w, r, err)
+		writeValidationError(w, r, err)
 		return
 	}
-	setPublicCache(w, 60, 300)
-	writeJSON(w, http.StatusOK, detail)
+	historyPoints, err := parseProductHistoryPoints(r.URL.Query())
+	if err != nil {
+		writeValidationError(w, r, err)
+		return
+	}
+	detail, err := h.service.ProductDetail(r.Context(), slug, historyPoints)
+	writePublicResult(w, r, 60, 300, err, detail)
 }
 
 func (h *Handler) RecentDiscounts(w http.ResponseWriter, r *http.Request) {
-	values := r.URL.Query()
-	limit, validationErr := parseBoundedInt(values, "limit", 10, maxDiscountResults)
-	if validationErr != nil {
-		writeValidationError(w, r, validationErr)
+	limit, err := parseBoundedInt(r.URL.Query(), "limit", 10, maxDiscountResults)
+	if err != nil {
+		writeValidationError(w, r, err)
 		return
 	}
 	rows, err := h.service.RecentDiscounts(r.Context(), limit)
-	if err != nil {
-		writeServiceError(w, r, err)
-		return
-	}
-	setPublicCache(w, 30, 60)
-	writeJSON(w, http.StatusOK, map[string]any{"rows": rows})
+	writePublicResult(w, r, 30, 60, err, map[string]any{"rows": rows})
 }
 
 func (h *Handler) PriceRange(w http.ResponseWriter, r *http.Request) {
-	values := r.URL.Query()
-	filters, validationErr := parsePriceRangeFilters(values)
-	if validationErr != nil {
-		writeValidationError(w, r, validationErr)
+	filters, err := parsePriceRangeFilters(r.URL.Query())
+	if err != nil {
+		writeValidationError(w, r, err)
 		return
 	}
 	row, err := h.service.PriceRange(r.Context(), filters)
-	if err != nil {
-		writeServiceError(w, r, err)
-		return
-	}
-	setPublicCache(w, 120, 180)
-	writeJSON(w, http.StatusOK, row)
+	writePublicResult(w, r, 120, 180, err, row)
 }
 
-func (h *Handler) FilterOptions(w http.ResponseWriter, _ *http.Request) {
-	setPublicCache(w, 600, 600)
-	writeJSON(w, http.StatusOK, filterOptions)
-}
-
-func writeServiceError(w http.ResponseWriter, r *http.Request, err error) {
-	if snapshots.IsProductNotFound(err) {
-		writeErrorCode(w, r, http.StatusNotFound, "not_found", "product not found")
-		return
-	}
-	if errors.Is(err, context.DeadlineExceeded) {
-		writeErrorCode(w, r, http.StatusGatewayTimeout, "timeout", "request timed out")
-		return
-	}
-	if errors.Is(err, context.Canceled) {
-		writeErrorCode(
-			w,
-			r,
-			http.StatusRequestTimeout,
-			"request_canceled",
-			"request canceled",
-		)
-		return
-	}
-	writeErrorCode(
-		w,
-		r,
-		http.StatusInternalServerError,
-		"internal_error",
-		"internal server error",
-	)
-}
-
-func writeValidationError(w http.ResponseWriter, r *http.Request, err error) {
-	writeErrorCode(w, r, http.StatusBadRequest, "validation_error", err.Error())
+func (h *Handler) FilterOptions(w http.ResponseWriter, r *http.Request) {
+	writePublicResult(w, r, 600, 600, nil, filterOptions)
 }

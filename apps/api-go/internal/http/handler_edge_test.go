@@ -31,6 +31,9 @@ func TestSearchSuggestReturnsEmptyRowsWithoutServiceCallForShortQuery(t *testing
 	if recorder.Code != http.StatusOK || serviceCalled {
 		t.Fatalf("unexpected short-query result: status=%d called=%t", recorder.Code, serviceCalled)
 	}
+	if got := recorder.Header().Get("Cache-Control"); got != "" {
+		t.Fatalf("short search should omit cache headers, got %q", got)
+	}
 	var payload struct {
 		Rows []any `json:"rows"`
 	}

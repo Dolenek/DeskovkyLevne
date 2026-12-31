@@ -289,9 +289,19 @@ Current codes:
 
 ## Caching and Transport
 
-Except for featured products, successful public read responses include `Cache-Control` with endpoint-specific
-freshness and stale-while-revalidate values. Server-side Redis keys use the
-`api-v5` namespace by default. Concurrent misses are coalesced without tying the
+The API sets public `Cache-Control` only after a successful read. Validation
+and service errors and suggestion queries shorter than two characters omit
+this header. Featured products use `no-store`.
+
+| Public response | Max age (seconds) | Stale while revalidating (seconds) |
+| --- | ---: | ---: |
+| Catalog and overview | 60 | 120 |
+| Search suggestions and recent discounts | 30 | 60 |
+| Product detail | 60 | 300 |
+| Price range | 120 | 180 |
+| Filter options | 600 | 600 |
+
+Server-side Redis keys use the `api-v5` namespace by default. Concurrent misses are coalesced without tying the
 shared load to the first caller's cancellation. JSON responses support gzip
 compression when requested by the client.
 
