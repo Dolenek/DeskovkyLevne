@@ -130,6 +130,8 @@ SEO canonical link with the resolved canonical slug.
 - Catalog cards and suggestions share image, price, currency, availability
   and category parsing. Cards display the selected offer and can supplement
   the seller's parameters with gameplay facts from catalog metadata.
+- Decorative icons are hidden from assistive technology. The enclosing links
+  and buttons provide their own accessible names.
 - Catalog cards use backend `seller_count` and do not render ratings,
   review counts, or favorite controls without backend data.
 - Locale switching affects static UI labels, number/date formatting, normalized

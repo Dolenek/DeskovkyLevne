@@ -1,7 +1,7 @@
+import { ArrowRight, Dice5 } from "lucide-react";
 import { useState } from "react";
 import { SkeletonImage } from "../../components/skeleton";
 import { SkeletonBlock } from "../../components/skeleton/SkeletonBlock";
-import { Icon } from "../../components/ui/Icon";
 import { useAsyncResource } from "../../hooks/useAsyncResource";
 import { fetchCatalogOverview } from "../../services/api/catalogApi";
 import { useTranslation } from "../../hooks/useTranslation";
@@ -51,7 +51,7 @@ const RandomGame = ({ games, onNavigate }: { games: ProductSeries[] } & Pick<Int
         {available.length > 1 && (
           <button type="button" onClick={() => setIndex(current => current + 1)}
             className="relative -mb-2 mt-1 flex min-h-11 items-center gap-2 text-sm font-semibold hover:underline">
-            <Icon name="dice" className="size-4" />{t("landingNext")}
+            <Dice5 className="size-4" aria-hidden="true" />{t("landingNext")}
           </button>
         )}
       </div>
@@ -95,7 +95,7 @@ export const LandingIntro = ({ onNavigate, onNavigatePath }: IntroProps) => {
         <a href="/deskove-hry" onClick={event => handleInAppNavigation(event, () => onNavigatePath("/deskove-hry"))}
           className="mt-4 inline-flex min-h-11 items-center gap-3 rounded-lg bg-primary px-5 text-sm font-semibold text-white hover:bg-emerald-700 sm:mt-5">
           {t("landingBrowse")}
-          <Icon name="arrowRight" className="size-4" />
+          <ArrowRight className="size-4" aria-hidden="true" />
         </a>
       </div>
       {loading && <SkeletonBlock className="h-36 sm:h-48 lg:h-56" />}

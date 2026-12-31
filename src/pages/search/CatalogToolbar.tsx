@@ -1,6 +1,6 @@
+import { Filter } from "lucide-react";
 import type { CatalogSort } from "../../types/filters";
 import { handleInAppNavigation } from "../../utils/navigation";
-import { Icon } from "../../components/ui/Icon";
 import type { Translator } from "../../types/i18n";
 import type { CatalogFilters } from "./useSearchPageState";
 
@@ -28,7 +28,7 @@ export const CatalogToolbar = ({ onOpenFilters, filters, t }: CatalogToolbarProp
         onClick={onOpenFilters}
         className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold lg:hidden"
       >
-        <Icon name="filter" className="h-4 w-4" />
+        <Filter className="h-4 w-4" aria-hidden="true" />
         {t("catalogFiltersButton", { count: filters.chips.length })}
       </button>
       <label className="flex min-w-0 items-center gap-2 text-sm font-semibold">

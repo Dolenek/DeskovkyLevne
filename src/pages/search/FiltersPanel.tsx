@@ -1,7 +1,7 @@
+import { Filter } from "lucide-react";
 import type { AvailabilityFilter, PriceMovementFilter } from "../../types/filters";
 import type { Translator } from "../../types/i18n";
 import { translateFilterOptionLabel, type FilterOptionGroup } from "../../utils/filterLabels";
-import { Icon } from "../../components/ui/Icon";
 import { PriceRangeSlider } from "./PriceRangeSlider";
 import type { MultiSelectKey } from "./catalogSelectionReducer";
 import { toPriceFilterStrings } from "./searchPriceRange";
@@ -109,7 +109,7 @@ export const FiltersPanel = ({ className = "", showTitle = true, ...controls }: 
     <aside className={`border-r border-line pr-5 ${className}`}>
       {showTitle ? (
         <h2 className="flex items-center gap-2 text-xl font-semibold text-navy">
-          <Icon name="filter" className="h-5 w-5 text-primary" />
+          <Filter className="h-5 w-5 text-primary" aria-hidden="true" />
           {t("filtersTitle")}
         </h2>
       ) : null}

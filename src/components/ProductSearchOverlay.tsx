@@ -1,3 +1,4 @@
+import { Search } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import type { ProductSearchResult } from "../types/product";
 import { formatPrice } from "../utils/numberFormat";
@@ -6,7 +7,6 @@ import { useDynamicSearchResultLimit } from "../hooks/useDynamicSearchResultLimi
 import { useSearchOverlayKeyboard } from "../hooks/useSearchOverlayKeyboard";
 import { useSearchOverlayPosition } from "../hooks/useSearchOverlayPosition";
 import { SearchOverlaySkeleton } from "./skeleton";
-import { Icon } from "./ui/Icon";
 import { SearchKeyboardHints } from "./search-overlay/SearchKeyboardHints";
 import { SearchOverlayResultsList } from "./search-overlay/SearchOverlayResultsList";
 
@@ -110,7 +110,7 @@ export const ProductSearchOverlay = (props: ProductSearchOverlayProps) => {
           ref={headerRef}
           className="mb-3 flex items-center justify-center gap-2 text-sm font-semibold text-navy"
         >
-          <Icon name="search" className="h-4 w-4 text-primary" />
+          <Search className="h-4 w-4 text-primary" aria-hidden="true" />
           {contentProps.t("searchResultsTitle")}
         </div>
         <div className="overflow-y-auto pr-1">

@@ -1,3 +1,4 @@
+import { ExternalLink, Trophy } from "lucide-react";
 import type { SellerSeries } from "../../types/product";
 import type { LocaleKey } from "../../i18n/translations";
 import type { Translator } from "../../types/i18n";
@@ -6,7 +7,6 @@ import { formatPrice } from "../../utils/numberFormat";
 import { formatDateLabel } from "../../utils/date";
 import { getSellerDisplayName } from "../../utils/sellers";
 import { sanitizeExternalHttpsUrl } from "../../utils/urls";
-import { Icon } from "../ui/Icon";
 
 interface OfferRowProps {
   seller: SellerSeries;
@@ -31,7 +31,7 @@ export const SellerOfferRow = ({ seller, best, currency, locale, t }: OfferRowPr
     >
       <div>
         <p className="flex items-center gap-2 font-bold">
-          {best ? <Icon name="trophy" className="h-4 w-4 shrink-0 text-accent" /> : null}
+          {best ? <Trophy className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" /> : null}
           {name}
         </p>
         <p className="mt-1 text-xs text-muted">
@@ -72,7 +72,7 @@ const OfferLink = ({ url, name, t }: { url: string | null; name: string; t: Tran
         className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700"
       >
         {t("sellerOfferGoToShop")}
-        <Icon name="external" className="h-3.5 w-3.5" />
+        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
       </a>
     ) : (
       <span className="text-xs text-muted">{t("detailLinkUnavailable")}</span>

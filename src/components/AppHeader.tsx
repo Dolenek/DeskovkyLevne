@@ -1,10 +1,10 @@
+import { Search } from "lucide-react";
 import { MobileLocaleSwitcher } from "./MobileLocaleSwitcher";
 import type { RefObject } from "react";
 import { SearchForm } from "./SearchForm";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import type { TranslationHook } from "../hooks/useTranslation";
 import { BrandLogo } from "./ui/BrandLogo";
-import { Icon } from "./ui/Icon";
 import { handleInAppNavigation } from "../utils/navigation";
 
 interface AppHeaderProps {
@@ -53,7 +53,7 @@ const HeaderSearch = (props: AppHeaderProps) => {
         className="flex h-11 w-12 items-center justify-center rounded-lg bg-primary text-white shadow-sm transition hover:bg-emerald-700"
         aria-label={t("searchButton")}
       >
-        <Icon name="search" className="h-5 w-5 shrink-0" />
+        <Search className="h-5 w-5 shrink-0" aria-hidden="true" />
       </button>
     </SearchForm>
   );
