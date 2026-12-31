@@ -89,6 +89,8 @@
   missing TLAMA value does not suppress usable content from another seller.
 
 ## Catalog URL Trust
+- Browser rendering and static previews use the same link and image checks in
+  `shared/public-url-safety.mjs`. Site-origin resolution stays separate.
 - Seller source URLs, hero images, and gallery images are untrusted catalog
   content even when they originate from a read model.
 - Outbound offers require an absolute HTTPS URL without embedded credentials.

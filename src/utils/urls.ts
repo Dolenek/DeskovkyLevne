@@ -1,3 +1,6 @@
+import { sanitizeExternalHttpsUrl, sanitizeLocalPath } from "../../shared/public-url-safety.mjs";
+export { sanitizeExternalHttpsUrl, sanitizeImageUrl } from "../../shared/public-url-safety.mjs";
+
 const normalizePath = (value?: string | null): string => {
   if (!value) {
     return "/";
@@ -7,12 +10,6 @@ const normalizePath = (value?: string | null): string => {
   return trimmed || "/";
 };
 
-const containsUnsafeUrlCharacters = (value: string): boolean =>
-  [...value].some((character) => {
-    const codePoint = character.codePointAt(0) ?? 0;
-    return codePoint <= 31 || codePoint === 127 || character === "\\";
-  });
-
 const parseUrl = (value: string): URL | null => {
   try {
     return new URL(value);
@@ -20,39 +17,6 @@ const parseUrl = (value: string): URL | null => {
     return null;
   }
 };
-
-export const sanitizeExternalHttpsUrl = (value?: string | null): string | null => {
-  const trimmed = value?.trim();
-  if (!trimmed || containsUnsafeUrlCharacters(trimmed)) {
-    return null;
-  }
-  const parsed = parseUrl(trimmed);
-  if (
-    !parsed ||
-    parsed.protocol !== "https:" ||
-    parsed.username.length > 0 ||
-    parsed.password.length > 0
-  ) {
-    return null;
-  }
-  return trimmed;
-};
-
-const sanitizeLocalPath = (value?: string | null): string | null => {
-  const trimmed = value?.trim();
-  if (
-    !trimmed ||
-    !trimmed.startsWith("/") ||
-    trimmed.startsWith("//") ||
-    containsUnsafeUrlCharacters(trimmed)
-  ) {
-    return null;
-  }
-  return trimmed;
-};
-
-export const sanitizeImageUrl = (value?: string | null): string | null =>
-  sanitizeExternalHttpsUrl(value) ?? sanitizeLocalPath(value);
 
 const sanitizeSiteOrigin = (value?: string | null): string | null => {
   const parsed = value ? parseUrl(value) : null;

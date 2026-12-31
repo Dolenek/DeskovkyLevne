@@ -18,11 +18,7 @@ export const sanitizeExternalHttpsUrl = (value) => {
   }
 };
 
-export const sanitizeImageUrl = (value) => {
-  const externalUrl = sanitizeExternalHttpsUrl(value);
-  if (externalUrl) {
-    return externalUrl;
-  }
+export const sanitizeLocalPath = (value) => {
   const trimmed = typeof value === "string" ? value.trim() : "";
   if (
     !trimmed.startsWith("/") ||
@@ -33,6 +29,9 @@ export const sanitizeImageUrl = (value) => {
   }
   return trimmed;
 };
+
+export const sanitizeImageUrl = (value) =>
+  sanitizeExternalHttpsUrl(value) ?? sanitizeLocalPath(value);
 
 export const absoluteImageUrl = (siteUrl, value) => {
   const safeUrl = sanitizeImageUrl(value);

@@ -6,7 +6,7 @@ import {
   absoluteImageUrl,
   sanitizeExternalHttpsUrl,
   sanitizeImageUrl,
-} from "./public-url-safety.mjs";
+} from "../shared/public-url-safety.mjs";
 
 const fetchProductPreviewRows = (client) =>
   fetchCatalogRows(
