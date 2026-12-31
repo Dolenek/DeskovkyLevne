@@ -128,6 +128,32 @@ const mockKeyboardSearchApi = async (
   });
 };
 
+for (const activation of ["click", "keyboard"] as const) {
+  test(`clearing search by ${activation} is ready for immediate typing`, async ({ page }) => {
+    if (activation === "click") await page.setViewportSize({ width: 390, height: 844 });
+    await mockKeyboardSearchApi(page);
+    await page.goto("/deskove-hry?q=alpha&categories=strategicka");
+    const input = page.getByRole("textbox");
+    await input.focus();
+    await expect(page.getByRole("button", { name: /Beta Game/ })).toBeVisible();
+    const clear = page.getByRole("button", { name: "Vymazat vyhledávání" });
+    if (activation === "click") await clear.click();
+    else {
+      await page.keyboard.press("Tab");
+      await expect(clear).toBeFocused();
+      await page.keyboard.press("Enter");
+    }
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue("");
+    await expect(page.locator("[data-search-result-row]")).toHaveCount(0);
+    await page.keyboard.type("beta");
+    await expect(input).toHaveValue("beta");
+    await expect(page).toHaveURL(/\?q=alpha&categories=strategicka$/);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\?q=beta$/);
+  });
+}
+
 test("editing removes stale suggestions before the next request", async ({ page }) => {
   await mockKeyboardSearchApi(page);
   const queries: string[] = [];

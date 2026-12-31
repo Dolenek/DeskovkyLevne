@@ -127,6 +127,8 @@ SEO canonical link with the resolved canonical slug.
   only includes CZK offers. No slider is shown without a usable range.
 - Enter and the search button submit the shared header form. Typing only
   updates suggestions. The grid uses the submitted query. Submission does not wait for the suggestion debounce.
+- Clearing the field dismisses suggestions and returns focus to the input.
+  The current catalog and its filters stay in place until submission.
 - Each submission resets filters and pagination, even for the same query.
   Catalog starts without price bounds. Applying or resetting filters and
   changing pages preserves the submitted query.

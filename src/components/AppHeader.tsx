@@ -12,12 +12,26 @@ interface AppHeaderProps {
   onSearchChange: (value: string) => void;
   onSearchSubmit: () => void;
   onSearchFocus?: () => void;
-  searchInputRef?: RefObject<HTMLInputElement | null>;
+  searchInputRef: RefObject<HTMLInputElement | null>;
   onLogoClick?: () => void;
   onNavigatePath?: (path: string) => void;
   activePath?: string;
   t: Translator;
 }
+
+const ClearSearch = ({ searchInputRef, onSearchChange, t }: AppHeaderProps) => (
+  <button
+    type="button"
+    onClick={() => {
+      searchInputRef.current?.focus();
+      onSearchChange("");
+    }}
+    aria-label={t("clearSearch")}
+    className="mr-2 flex h-7 w-7 items-center justify-center rounded-md text-muted transition hover:bg-slate-100 hover:text-navy"
+  >
+    ×
+  </button>
+);
 
 const HeaderSearch = (props: AppHeaderProps) => {
   const { searchValue, onSearchChange, onSearchSubmit, onSearchFocus, searchInputRef, t } = props;
@@ -37,16 +51,7 @@ const HeaderSearch = (props: AppHeaderProps) => {
           placeholder={t("searchPlaceholder")}
           className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-base text-navy outline-hidden sm:text-sm placeholder:text-muted"
         />
-        {searchValue ? (
-          <button
-            type="button"
-            onClick={() => onSearchChange("")}
-            aria-label={t("clearSearch")}
-            className="mr-2 flex h-7 w-7 items-center justify-center rounded-md text-muted transition hover:bg-slate-100 hover:text-navy"
-          >
-            ×
-          </button>
-        ) : null}
+        {searchValue && <ClearSearch {...props} />}
       </div>
       <button
         type="submit"
