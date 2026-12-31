@@ -1,8 +1,8 @@
 import { forwardRef } from "react";
-import type { TranslationHook } from "../../hooks/useTranslation";
+import type { Translator } from "../../types/i18n";
 
 interface SearchKeyboardHintsProps {
-  t: TranslationHook["t"];
+  t: Translator;
 }
 
 const SearchKey = ({ children }: { children: string }) => (

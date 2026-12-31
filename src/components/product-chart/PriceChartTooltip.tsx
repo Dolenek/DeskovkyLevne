@@ -1,9 +1,8 @@
 import type { RefObject } from "react";
 import { createPortal } from "react-dom";
 import { compareOfferCurrencies } from "../../../shared/availability.mjs";
-import type { LocaleKey } from "../../i18n/translations";
+import { translate, type LocaleKey } from "../../i18n/translations";
 import { formatPrice } from "../../utils/numberFormat";
-import { chartCopy } from "./chartCopy";
 
 interface TooltipPayload {
   value?: number;
@@ -108,13 +107,13 @@ export const PriceChartTooltip = ({
                 </span>
                 {difference > 0 ? (
                   <span className="block text-xs font-bold text-muted">
-                    {chartCopy(locale, "detailChartDifference", {
+                    {translate(locale, "detailChartDifference", {
                       value: formatPrice(difference, row.currency ?? undefined, locale),
                     })}
                   </span>
                 ) : (
                   <span className="block text-xs font-bold text-primary">
-                    {chartCopy(locale, "detailChartCheapest")}
+                    {translate(locale, "detailChartCheapest")}
                   </span>
                 )}
               </span>

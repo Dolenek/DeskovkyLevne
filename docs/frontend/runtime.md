@@ -134,8 +134,9 @@ SEO canonical link with the resolved canonical slug.
   and buttons provide their own accessible names.
 - Catalog cards use backend `seller_count` and do not render ratings,
   review counts, or favorite controls without backend data.
-- Locale switching affects static UI labels, number/date formatting, normalized
-  availability labels, and frontend-owned filter labels. Catalog data text from
+- Czech and English use the same set of translation keys for interface text,
+  including chart controls, normalized availability and filter labels.
+  Locale switching also affects number and date formatting. Catalog data text from
   the API, including product names, category tags, seller names, supplementary
   parameters, and `short_description`, is rendered as source data and is not
   translated in the browser.

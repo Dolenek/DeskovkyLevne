@@ -2,7 +2,7 @@ import { Search } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import type { ProductSearchResult } from "../types/product";
 import { formatPrice } from "../utils/numberFormat";
-import type { TranslationHook } from "../hooks/useTranslation";
+import type { Translator } from "../types/i18n";
 import { useDynamicSearchResultLimit } from "../hooks/useDynamicSearchResultLimit";
 import { useSearchOverlayKeyboard } from "../hooks/useSearchOverlayKeyboard";
 import { useSearchOverlayPosition } from "../hooks/useSearchOverlayPosition";
@@ -17,7 +17,7 @@ interface ProductSearchOverlayProps {
   results: ProductSearchResult[];
   query: string;
   locale: Parameters<typeof formatPrice>[2];
-  t: TranslationHook["t"];
+  t: Translator;
   onRetry: () => void;
   onSelect: (series: ProductSearchResult) => void;
   onClose: () => void;

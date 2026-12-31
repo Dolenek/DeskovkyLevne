@@ -1,6 +1,5 @@
-import type { LocaleKey } from "../../i18n/translations";
+import { translate, type LocaleKey } from "../../i18n/translations";
 import { formatPrice } from "../../utils/numberFormat";
-import { chartCopy } from "./chartCopy";
 import type { PriceChartLegendItem } from "./types";
 
 interface PriceChartLegendProps {
@@ -18,7 +17,7 @@ const formatDifference = (
     return null;
   }
 
-  return chartCopy(locale, "detailChartDifference", {
+  return translate(locale, "detailChartDifference", {
     value: formatPrice(value, currency ?? undefined, locale),
   });
 };
@@ -28,7 +27,7 @@ export const PriceChartLegend = ({ items, locale, onToggleSeller }: PriceChartLe
     {items.map((item) => {
       const price = formatPrice(item.latestPrice, item.currency ?? undefined, locale);
       const difference = formatDifference(item.differenceFromBest, item.currency, locale);
-      const actionLabel = chartCopy(
+      const actionLabel = translate(
         locale,
         item.isActive ? "detailChartHideSeller" : "detailChartShowSeller",
         { seller: item.label },
@@ -52,7 +51,7 @@ export const PriceChartLegend = ({ items, locale, onToggleSeller }: PriceChartLe
             <span className="min-w-0">
               <span className="block break-words text-xs sm:text-sm font-extrabold">{item.label}</span>
               <span className="hidden text-xs font-bold text-muted sm:block">
-                {item.isBest ? chartCopy(locale, "detailChartCheapest") : (difference ?? "\u00a0")}
+                {item.isBest ? translate(locale, "detailChartCheapest") : (difference ?? "\u00a0")}
               </span>
             </span>
           </span>

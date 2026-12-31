@@ -59,7 +59,7 @@ const dateSpan = (model: PriceChartModel) => {
 export const ProductPriceStats = ({ model, ...labels }: StatsLabels & { model: PriceChartModel }) => {
   const { t } = labels;
   const headings = ["sellerOfferShop", "detailStatsCurrent", "detailStatsLowest",
-    "detailStatsAverage", "detailStatsHighest", "detailStatsDifference"];
+    "detailStatsAverage", "detailStatsHighest", "detailStatsDifference"] as const;
   return (
     <div className="mt-6 border-t border-line pt-5">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-1">

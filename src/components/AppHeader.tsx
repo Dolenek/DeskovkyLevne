@@ -3,7 +3,7 @@ import { MobileLocaleSwitcher } from "./MobileLocaleSwitcher";
 import type { RefObject } from "react";
 import { SearchForm } from "./SearchForm";
 import { LocaleSwitcher } from "./LocaleSwitcher";
-import type { TranslationHook } from "../hooks/useTranslation";
+import type { Translator } from "../types/i18n";
 import { BrandLogo } from "./ui/BrandLogo";
 import { handleInAppNavigation } from "../utils/navigation";
 
@@ -16,7 +16,7 @@ interface AppHeaderProps {
   onLogoClick?: () => void;
   onNavigatePath?: (path: string) => void;
   activePath?: string;
-  t: TranslationHook["t"];
+  t: Translator;
 }
 
 const HeaderSearch = (props: AppHeaderProps) => {

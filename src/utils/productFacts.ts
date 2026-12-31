@@ -33,8 +33,8 @@ export const productFacts = (
     ["detailPlaytime", value("time") ?? range(value("timeMin"), value("timeMax"))],
     ["detailAge", value("age")],
     ["detailLanguage", value("language")],
-  ];
-  return facts.flatMap(([key, entry]) => (entry ? [{ name: t(key!), value: entry }] : []));
+  ] as const;
+  return facts.flatMap(([key, entry]) => (entry ? [{ name: t(key), value: entry }] : []));
 };
 
 export const prioritizeParameters = (parameters: SupplementaryParameter[]): SupplementaryParameter[] => {

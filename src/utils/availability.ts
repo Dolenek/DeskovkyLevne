@@ -1,4 +1,4 @@
-import type { LocaleKey } from "../i18n/translations";
+import { translate, type LocaleKey } from "../i18n/translations";
 
 import { decodeAvailabilityLabel, normalizeAvailabilityLabel } from "../../shared/availability.mjs";
 export { getAvailabilityTone } from "../../shared/availability.mjs";
@@ -6,28 +6,10 @@ export { getAvailabilityTone } from "../../shared/availability.mjs";
 const capitalizeFirst = (value: string): string =>
   value.length > 0 ? `${value.charAt(0).toUpperCase()}${value.slice(1)}` : value;
 
-const AVAILABILITY_COPY: Record<
-  LocaleKey,
-  { available: string; unavailable: string; preorder: string; unknown: string }
-> = {
-  cs: {
-    available: "Skladem",
-    unavailable: "Nedostupné",
-    preorder: "Předobjednávka",
-    unknown: "Dostupnost neznámá",
-  },
-  en: {
-    available: "In stock",
-    unavailable: "Unavailable",
-    preorder: "Preorder",
-    unknown: "Availability unknown",
-  },
-};
-
 export const formatAvailabilityLabel = (
   availabilityLabel: string | null | undefined,
   locale: LocaleKey = "cs",
-  fallback = AVAILABILITY_COPY[locale].unknown,
+  fallback = translate(locale, "availabilityUnknown"),
 ): string => {
   if (!availabilityLabel) {
     return fallback;
@@ -40,16 +22,16 @@ export const formatAvailabilityLabel = (
 
   const normalized = normalizeAvailabilityLabel(decoded);
   if (/^(neznama dostupnost|dostupnost neznama|unknown availability|availability unknown)/.test(normalized)) {
-    return AVAILABILITY_COPY[locale].unknown;
+    return translate(locale, "availabilityUnknown");
   }
   if (["instock", "in stock", "skladem", "do kosiku"].includes(normalized)) {
-    return AVAILABILITY_COPY[locale].available;
+    return translate(locale, "availabilityInStock");
   }
   if (["outofstock", "out of stock", "nedostupne", "vyprodano", "skladem 0 ks"].includes(normalized)) {
-    return AVAILABILITY_COPY[locale].unavailable;
+    return translate(locale, "availabilityUnavailable");
   }
   if (["preorder", "pre order", "predobjednavka"].includes(normalized)) {
-    return AVAILABILITY_COPY[locale].preorder;
+    return translate(locale, "availabilityPreorder");
   }
 
   return capitalizeFirst(decoded);

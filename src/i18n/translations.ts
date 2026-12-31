@@ -1,19 +1,16 @@
 import { cs } from "./cs";
 import { en } from "./en";
 
-export type LocaleKey = "cs" | "en";
-export const translations: Record<LocaleKey, Record<string, string>> = { cs, en };
-export type TranslationKey = keyof (typeof translations)["cs"];
-
+const translations = { cs, en };
+export type LocaleKey = keyof typeof translations;
+export type TranslationKey = keyof typeof cs;
 export type TranslationValues = Record<string, string | number>;
 
-export const interpolate = (template: string, values?: TranslationValues): string => {
-  if (!values) {
-    return template;
-  }
-
+export const translate = (locale: LocaleKey, key: TranslationKey, values?: TranslationValues): string => {
+  const template = translations[locale][key];
+  if (!values) return template;
   return Object.entries(values).reduce(
-    (acc, [key, value]) => acc.replaceAll(`{{${key}}}`, String(value)),
+    (message, [name, value]) => message.replaceAll(`{{${name}}}`, String(value)),
     template,
   );
 };

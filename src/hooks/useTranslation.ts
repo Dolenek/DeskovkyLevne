@@ -1,29 +1,10 @@
 import { useCallback } from "react";
 import { useLocale } from "../contexts/useLocale";
-import {
-  interpolate,
-  translations,
-  type LocaleKey,
-  type TranslationKey,
-  type TranslationValues,
-} from "../i18n/translations";
+import { translate } from "../i18n/translations";
+import type { Translator } from "../types/i18n";
 
-export interface TranslationHook {
-  locale: LocaleKey;
-  setLocale: (value: LocaleKey) => void;
-  t: (key: TranslationKey, values?: TranslationValues) => string;
-}
-
-export const useTranslation = (): TranslationHook => {
+export const useTranslation = () => {
   const { locale, setLocale } = useLocale();
-
-  const t = useCallback(
-    (key: TranslationKey, values?: TranslationValues) => {
-      const template = translations[locale][key];
-      return interpolate(template, values);
-    },
-    [locale]
-  );
-
+  const t = useCallback<Translator>((key, values) => translate(locale, key, values), [locale]);
   return { locale, setLocale, t };
 };
