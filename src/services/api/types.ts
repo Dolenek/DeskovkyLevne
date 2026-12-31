@@ -23,7 +23,7 @@ export interface SearchResponse {
   rows: CatalogSearchRow[];
 }
 
-export interface ProductHistoryPointResponse {
+interface ProductHistoryPointResponse {
   price_date: string;
   price_with_vat: number | null;
   list_price_with_vat: number | null;

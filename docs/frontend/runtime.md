@@ -183,6 +183,9 @@ SEO canonical link with the resolved canonical slug.
   follow the chart and statistics.
 - Product detail chart points prefer API `price_date` and fall back to
   `scraped_at` for raw snapshot-shaped rows.
+- The API client accepts compact seller histories and legacy rows. It retains
+  seller prices, list price and currency independently of each point's amount
+  and currency. An empty history contributes seller fields without a chart point.
 - The product-series builder groups observations by slug, then by seller. Each
   seller keeps the first point for a duplicate date. The product inherits the
   primary seller's prices and independently selects its cover and description
