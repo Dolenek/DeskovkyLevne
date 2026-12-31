@@ -2,7 +2,7 @@ import { mapAvailabilityToSchema } from "../../shared/availability.mjs";
 import type { LocaleKey } from "../i18n/translations";
 import type { ProductSeries } from "../types/product";
 import { formatPrice } from "./numberFormat";
-import { collectProductImageUrls, pickPrimaryProductImage } from "./productImages";
+import { collectProductImageUrls } from "./productImages";
 import { currentOffers } from "./productOffers";
 import { getSellerDisplayName } from "./sellers";
 import { buildAbsoluteUrl, sanitizeExternalHttpsUrl } from "./urls";
@@ -27,9 +27,6 @@ const buildSellerCountText = (count: number, locale: LocaleKey): string => {
   }
   return `${count} e-shopech`;
 };
-
-export const pickPrimaryImage = (series: ProductSeries): string | null =>
-  pickPrimaryProductImage(series);
 
 export const buildProductSeoDescription = (
   series: ProductSeries,

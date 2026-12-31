@@ -19,7 +19,7 @@ interface LandingPageProps {
 
 const LandingSeo = ({ collections }: { collections: CollectionState[] }) => {
   const { locale, t } = useTranslation();
-  const copy = LANDING_SEO_COPY[locale].levne;
+  const copy = LANDING_SEO_COPY[locale];
   const lists = collections.filter(section => section.value.length).map(section => ({
     "@context": "https://schema.org", "@type": "ItemList", name: t(section.title),
     itemListElement: section.value.map((series, index) => ({

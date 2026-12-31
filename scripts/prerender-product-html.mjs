@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { socialTags } from "../shared/social-tags.mjs";
 
 export const writeHtmlForRoute = async (distDir, routePath, html) => {
   const directory = path.join(distDir, routePath.replace(/^\/+/, ""));
@@ -26,28 +27,13 @@ const tag = (name, attrs) => {
 };
 
 const buildSeoHeadTags = (metadata) => {
-  const imageAlt = metadata.imageUrl ? metadata.label : null;
+  const social = socialTags({ ...metadata, imageAlt: metadata.label, type: "product", locale: "cs" });
   return [
     `  <title>${escapeHtml(metadata.title)}</title>`,
     tag("meta", { name: "description", content: metadata.description }),
     tag("meta", { name: "robots", content: "index,follow" }),
     tag("link", { rel: "canonical", href: metadata.canonicalUrl }),
-    tag("meta", { property: "og:title", content: metadata.title }),
-    tag("meta", { property: "og:description", content: metadata.description }),
-    tag("meta", { property: "og:type", content: "product" }),
-    tag("meta", { property: "og:url", content: metadata.canonicalUrl }),
-    tag("meta", { property: "og:site_name", content: "Deskovky Levně" }),
-    tag("meta", { property: "og:image", content: metadata.imageUrl }),
-    tag("meta", { property: "og:image:alt", content: imageAlt }),
-    tag("meta", { property: "og:locale", content: "cs_CZ" }),
-    tag("meta", {
-      name: "twitter:card",
-      content: metadata.imageUrl ? "summary_large_image" : "summary",
-    }),
-    tag("meta", { name: "twitter:title", content: metadata.title }),
-    tag("meta", { name: "twitter:description", content: metadata.description }),
-    tag("meta", { name: "twitter:image", content: metadata.imageUrl }),
-    tag("meta", { name: "twitter:image:alt", content: imageAlt }),
+    ...social.map(([attribute, key, content]) => tag("meta", { [attribute]: key, content })),
     `  <script type="application/ld+json" id="seo-jsonld">${serializeJsonLd(
       metadata.structuredData
     )}</script>`,

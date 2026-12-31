@@ -4,7 +4,7 @@ import { useTranslation } from "../hooks/useTranslation";
 import { FiltersPanel } from "./search/FiltersPanel";
 import { MobileFiltersDrawer } from "./search/MobileFiltersDrawer";
 import { FilteredProductsSection } from "./search/FilteredProductsSection";
-import { HOME_SEO_COPY, buildHomeStructuredData } from "../utils/seoContent";
+import { CATALOG_SEO_COPY, buildCatalogStructuredData } from "../utils/seoContent";
 import { AppFooter } from "../components/ui/AppFooter";
 import { CatalogToolbar } from "./search/CatalogToolbar";
 import { useSearchPageState } from "./search/useSearchPageState";
@@ -104,10 +104,10 @@ const SearchPage = (props: SearchPageProps) => {
   const state = useSearchPageState(t, query);
   const { setFiltersOpen } = state;
   const closeFilters = useCallback(() => setFiltersOpen(false), [setFiltersOpen]);
-  const structuredData = useMemo(() => buildHomeStructuredData(locale), [locale]);
+  const structuredData = useMemo(() => buildCatalogStructuredData(locale), [locale]);
   return (
     <div className="min-h-screen bg-background text-navy">
-      <Seo {...HOME_SEO_COPY[locale]} path="/deskove-hry" locale={locale} structuredData={structuredData} />
+      <Seo {...CATALOG_SEO_COPY[locale]} path="/deskove-hry" locale={locale} structuredData={structuredData} />
       <SearchHeader query={query} activePath={activePath} onNavigateHome={() => onNavigatePath("/")}
         onNavigatePath={onNavigatePath} onNavigateToProduct={onProductNavigate} />
       <MobileFiltersDrawer

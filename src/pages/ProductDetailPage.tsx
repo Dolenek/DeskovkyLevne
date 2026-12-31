@@ -16,8 +16,8 @@ import {
   buildProductSeoDescription,
   buildProductStructuredData,
   buildProductTitle,
-  pickPrimaryImage,
 } from "../utils/productSeo";
+import { pickPrimaryProductImage } from "../utils/productImages";
 import { buildAbsoluteUrl } from "../utils/urls";
 
 import { SearchHeader } from "../components/SearchHeader";
@@ -51,7 +51,7 @@ const ProductSeo = ({ product, productSlug, error }: ProductSeoProps) => {
     const canonicalUrl = buildAbsoluteUrl(canonicalPath) ?? canonicalPath;
     return buildProductStructuredData(product, canonicalUrl, locale, seoDescription);
   }, [canonicalPath, locale, product, seoDescription]);
-  const ogImage = useMemo(() => (product ? pickPrimaryImage(product) : null), [product]);
+  const ogImage = useMemo(() => (product ? pickPrimaryProductImage(product) : null), [product]);
   const keywords = product ? [product.label, ...product.categoryTags].slice(0, 8) : undefined;
   const pageTitle = product ? buildProductTitle(product) : "Deskovky Levně | Srovnávač cen deskových her";
 

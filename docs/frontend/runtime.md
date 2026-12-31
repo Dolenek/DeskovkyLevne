@@ -17,6 +17,9 @@ approved alias slug, but after data loads the page replaces the browser URL and
 SEO canonical link with the resolved canonical slug.
 
 ## SEO Metadata
+- Browser navigation and static product previews share Open Graph and Twitter
+  fields through `shared/social-tags.mjs`. The browser updates existing tags
+  in place and removes fields absent from the current page.
 - Product detail pages use product-specific browser and social metadata:
   `{product name} | Deskovky levně` title, a comparison-focused description
   with seller count and the same selected price as the detail hero when

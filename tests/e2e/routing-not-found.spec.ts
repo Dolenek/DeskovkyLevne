@@ -51,6 +51,25 @@ test("root renders landing page and catalog lives at deskove-hry", async ({ page
   await expect(page.getByRole("combobox", { name: "Sort by" })).toBeVisible();
 });
 
+test("returning to the catalog removes product metadata and updates the page language", async ({ page }) => {
+  await mockSearchPageApi(page);
+  await page.route("**/api/v1/products/alpha-game*", route => route.fulfill({
+    json: productDetailResponseFromRows([{ ...detailRow, hero_image_url: "/logo.png" }]),
+  }));
+  await page.goto("/deskove-hry/alpha-game");
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/logo\.png$/);
+  await expect(page.locator('meta[name="twitter:image:alt"]')).toHaveAttribute("content", "Alpha Game");
+  await page.getByRole("banner").getByRole("link", { name: "Katalog" }).click();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/deskove-hry$/);
+  await expect(page.locator('meta[property^="og:image"], meta[name^="twitter:image"]')).toHaveCount(0);
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary");
+  const catalogSchema = JSON.parse((await page.locator("#seo-jsonld").textContent()) ?? "{}");
+  expect(catalogSchema["@type"]).toBe("WebSite");
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "en_US");
+});
+
 test("a stale detail response cannot replace the current product", async ({ page }) => {
   await page.route("**/api/v1/products/**", async (route) => {
     const slug = new URL(route.request().url()).pathname.split("/").at(-1);
