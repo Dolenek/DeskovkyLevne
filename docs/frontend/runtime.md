@@ -193,6 +193,12 @@ SEO canonical link with the resolved canonical slug.
 - Suggestions cache only successful responses for five minutes, with at most
   50 entries per search hook. Keys include query, availability, and result
   limit. Explicit retry bypasses the cache; canceled responses cannot populate it.
+- Only product detail routes request the separate chart renderer. The browser
+  loads it in parallel with the product API request, including for products
+  that turn out to have empty history. While the renderer loads, placeholders
+  reserve space for each chart panel. If the download fails, the chart offers
+  a page reload. Offers, range controls, seller toggles and statistics stay
+  usable independently of the renderer.
 - Product detail renders a two-column desktop hero with a wider gallery and
   narrower text/price column. On mobile the name, gameplay parameters, price,
   and offer CTA precede the compact gallery. Offers precede the history chart

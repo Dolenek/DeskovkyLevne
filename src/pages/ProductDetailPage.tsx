@@ -93,7 +93,7 @@ const ProductInformation = ({ product }: { product: ProductSeries }) => {
   );
 };
 
-const ProductContent = ({ product, onNavigatePath }: { product: ProductSeries; onNavigatePath: (path: string) => void }) => {
+const ProductOverview = ({ product, onNavigatePath }: { product: ProductSeries; onNavigatePath: (path: string) => void }) => {
   const { t, locale } = useTranslation();
   return (
     <>
@@ -116,15 +116,6 @@ const ProductContent = ({ product, onNavigatePath }: { product: ProductSeries; o
         <h2 className="mb-5 text-2xl font-semibold text-navy">{t("detailOffersTitle")}</h2>
         <SellerOfferTable series={product} locale={locale} t={t} />
       </section>
-
-      <PriceHistorySection
-        series={product}
-        locale={locale}
-        priceLabel={t("price")}
-        dateLabel={t("date")}
-        t={t}
-      />
-      <ProductInformation product={product} />
     </>
   );
 };
@@ -152,7 +143,9 @@ export const ProductDetailPage = (props: ProductDetailPageProps) => {
           {!loading && !error && !product ? (
             <EmptyState message={t("detailNotFoundDescription", { slug: productSlug })} />
           ) : null}
-          {product && <ProductContent product={product} onNavigatePath={onNavigatePath} />}
+          {product && <ProductOverview product={product} onNavigatePath={onNavigatePath} />}
+          <PriceHistorySection series={product} />
+          {product && <ProductInformation product={product} />}
         </div>
       </main>
       <AppFooter />

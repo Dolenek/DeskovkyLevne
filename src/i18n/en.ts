@@ -61,6 +61,8 @@ export const en = {
   detailStatsHighest: "Maximum",
   detailStatsAverage: "Average price",
   detailHistoryTitle: "Price history",
+  detailChartError: "The chart could not be loaded.",
+  reloadPage: "Reload page",
   detailTimelineEmpty: "No price history yet.",
   detailNotFoundDescription: "No data available for product {{slug}}.",
   detailSeoFallback: "Track price history and availability for Czech board games.",

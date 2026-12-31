@@ -4,8 +4,6 @@ import { formatPrice } from "../utils/numberFormat";
 import { PriceChartTooltip } from "./product-chart/PriceChartTooltip";
 import type { CurrencyAxis, PriceChartDatum, ProductChartProps } from "./product-chart/types";
 
-export type { PriceChartRange } from "./product-chart/types";
-
 interface EndpointDotProps {
   cx?: number;
   cy?: number;

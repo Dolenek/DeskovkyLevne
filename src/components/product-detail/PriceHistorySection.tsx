@@ -1,19 +1,15 @@
-import { useMemo, useState } from "react";
-import { ProductChart, type PriceChartRange } from "../ProductChart";
+import { useMemo, useState, type ComponentType } from "react";
+import { useAsyncResource } from "../../hooks/useAsyncResource";
+import { useTranslation } from "../../hooks/useTranslation";
 import type { Translator } from "../../types/i18n";
 import type { ProductSeries } from "../../types/product";
 import type { LocaleKey } from "../../i18n/translations";
 import { buildPriceChartModel } from "../product-chart/chartData";
+import type { PriceChartRange, ProductChartProps } from "../product-chart/types";
+import { ErrorState } from "../AsyncStates";
+import { SkeletonBlock } from "../skeleton/SkeletonBlock";
 import { ProductPriceStats } from "./ProductPriceStats";
 import { PriceChartLegend } from "../product-chart/PriceChartLegend";
-
-interface PriceHistorySectionProps {
-  series: ProductSeries;
-  locale: LocaleKey;
-  priceLabel: string;
-  dateLabel: string;
-  t: Translator;
-}
 
 const RANGE_OPTIONS: PriceChartRange[] = ["1M", "3M", "6M", "1R", "MAX"];
 
@@ -82,18 +78,38 @@ const HistoryRange = ({ selectedRange, setSelectedRange, t }: HistoryRangeProps)
   </div>
 );
 
-export const PriceHistorySection = ({ series, locale, priceLabel, dateLabel, t }: PriceHistorySectionProps) => {
+const ChartLoading = ({ model }: ProductChartProps) => {
+  const panels = model.axes.length > 2 ? model.axes : model.axes.slice(0, 1);
+  return (
+    <div className="grid min-w-0 gap-4" aria-busy="true">
+      {panels.map(axis => <SkeletonBlock key={axis.currency} className="h-[320px]" />)}
+    </div>
+  );
+};
+
+const ChartError = () => {
+  const { t } = useTranslation();
+  return (
+    <ErrorState message={t("detailChartError")} retryLabel={t("reloadPage")}
+      onRetry={() => window.location.reload()} />
+  );
+};
+
+interface HistoryContentProps {
+  series: ProductSeries;
+  Chart: ComponentType<ProductChartProps>;
+}
+
+const HistoryContent = ({ series, Chart }: HistoryContentProps) => {
+  const { locale, t } = useTranslation();
   const { selectedRange, setSelectedRange, chartModel, toggleSeller } = useHistorySelection(series, locale);
   return (
     <section className="min-w-0 rounded-lg border border-line bg-white p-3 sm:p-5">
       <HistoryRange selectedRange={selectedRange} setSelectedRange={setSelectedRange} t={t} />
       {!chartModel.data.length && <p className="py-4 text-muted">{t("detailTimelineEmpty")}</p>}
-      <ProductChart
-        locale={locale}
-        priceLabel={priceLabel}
-        dateLabel={dateLabel}
-        model={chartModel}
-      />
+      {chartModel.axes.length > 0 && (
+        <Chart locale={locale} priceLabel={t("price")} dateLabel={t("date")} model={chartModel} />
+      )}
       {chartModel.legendItems.length > 0 ? (
         <div className="mt-4">
           <PriceChartLegend items={chartModel.legendItems} locale={locale} onToggleSeller={toggleSeller} />
@@ -102,4 +118,14 @@ export const PriceHistorySection = ({ series, locale, priceLabel, dateLabel, t }
       <ProductPriceStats model={chartModel} locale={locale} t={t} />
     </section>
   );
+};
+
+const loadChart = () => import("../ProductChart");
+
+export const PriceHistorySection = ({ series }: { series: ProductSeries | null }) => {
+  // Start the renderer alongside the product request so neither waits for the other.
+  const { value: chart, error } = useAsyncResource(loadChart, null);
+  if (!series) return null;
+  const Chart = chart?.ProductChart ?? (error ? ChartError : ChartLoading);
+  return <HistoryContent series={series} Chart={Chart} />;
 };

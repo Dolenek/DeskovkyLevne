@@ -59,6 +59,8 @@ export const cs = {
   detailStatsHighest: "Maximum",
   detailStatsAverage: "Průměr",
   detailHistoryTitle: "Historie ceny",
+  detailChartError: "Graf se nepodařilo načíst.",
+  reloadPage: "Obnovit stránku",
   detailTimelineEmpty: "Pro tento produkt zatím nemáme historii cen.",
   detailNotFoundDescription: "Pro produkt {{slug}} jsme nenašli žádná data.",
   detailSeoFallback: "Sledujte vývoj ceny a dostupnosti českých deskových her.",
