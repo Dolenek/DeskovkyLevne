@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useAsyncResource } from "./useAsyncResource";
 import { fetchFilterOptions } from "../services/api/catalogApi";
 import type { FilterOptionsResponse } from "../services/api/types";
 
@@ -35,71 +35,13 @@ const STATIC_FILTER_OPTIONS: FilterOptionsResponse = {
   price_movement: [{ value: "decreased", label: "Ve slevě" }],
 };
 
-const withStaticFallbacks = (
-  payload: Partial<FilterOptionsResponse>
-): FilterOptionsResponse => {
-  return {
-    categories: payload.categories?.length
-      ? payload.categories
-      : STATIC_FILTER_OPTIONS.categories,
-    player_ranges: payload.player_ranges?.length
-      ? payload.player_ranges
-      : STATIC_FILTER_OPTIONS.player_ranges,
-    playtime_ranges: payload.playtime_ranges?.length
-      ? payload.playtime_ranges
-      : STATIC_FILTER_OPTIONS.playtime_ranges,
-    age_ratings: payload.age_ratings?.length
-      ? payload.age_ratings
-      : STATIC_FILTER_OPTIONS.age_ratings,
-    availability: payload.availability?.length
-      ? payload.availability
-      : STATIC_FILTER_OPTIONS.availability,
-    price_movement: payload.price_movement?.length
-      ? payload.price_movement
-      : STATIC_FILTER_OPTIONS.price_movement,
-  };
+const loadOptions = async (signal: AbortSignal) => {
+  const supplied = await fetchFilterOptions(signal);
+  const options = { ...STATIC_FILTER_OPTIONS };
+  for (const group of Object.keys(options) as (keyof FilterOptionsResponse)[]) {
+    if (supplied[group]?.length) options[group] = supplied[group];
+  }
+  return options;
 };
 
-interface UseFilterOptionsResult {
-  options: FilterOptionsResponse;
-  loading: boolean;
-  error: string | null;
-  reload: () => void;
-}
-
-export const useFilterOptions = (): UseFilterOptionsResult => {
-  const [options, setOptions] = useState<FilterOptionsResponse>(STATIC_FILTER_OPTIONS);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadToken, setReloadToken] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    const load = async () => {
-      try {
-        const payload = await fetchFilterOptions(controller.signal);
-        setOptions(withStaticFallbacks(payload));
-        setError(null);
-      } catch (err) {
-        if (controller.signal.aborted) {
-          return;
-        }
-        setOptions(STATIC_FILTER_OPTIONS);
-        setError(err instanceof Error ? err.message : "Unknown error");
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    };
-    void load();
-    return () => controller.abort();
-  }, [reloadToken]);
-
-  const reload = useCallback(() => {
-    setReloadToken((token) => token + 1);
-  }, []);
-
-  return { options, loading, error, reload };
-};
+export const useFilterOptions = () => useAsyncResource(loadOptions, STATIC_FILTER_OPTIONS).value;

@@ -56,16 +56,9 @@ export const useCatalogSelection = (query: string, t: Translator) => {
     window.location.search,
     readCatalogSelection,
   );
-  const { options: filterOptions } = useFilterOptions();
+  const filterOptions = useFilterOptions();
   const priceRange = buildNormalizedPriceRange(selection.priceFilter.min, selection.priceFilter.max);
-  const { bounds: priceBounds } = useCatalogPriceBounds(
-    selection.availabilityFilter,
-    selection.categoryFilters,
-    selection.playerRangeFilters,
-    selection.playtimeRangeFilters,
-    selection.ageRatingFilters,
-    selection.priceMovementFilter,
-  );
+  const priceBounds = useCatalogPriceBounds(selection);
   const activeFilterChips = buildActiveFilterChips(priceRange, filterOptions, t, selection);
   useEffect(() => {
     window.history.replaceState(window.history.state, "", buildCatalogStatePath(query, selection));

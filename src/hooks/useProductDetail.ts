@@ -1,32 +1,13 @@
-import { useMemo } from "react";
+import { useCallback } from "react";
 import { fetchProductDetailBySlug } from "../services/api/snapshotApi";
-import type { ProductSeries } from "../types/product";
-import { useProductPricing } from "./useProductPricing";
+import { buildProductSeries } from "../utils/productSeries/buildProductSeries";
+import { useAsyncResource } from "./useAsyncResource";
 
-interface UseProductDetailResult {
-  product: ProductSeries | null;
-  loading: boolean;
-  error: string | null;
-  reload: () => void;
-}
-
-export const useProductDetail = (
-  productSlug: string
-): UseProductDetailResult => {
-  const loader = useMemo(() => {
-    const trimmed = productSlug.trim();
-    if (!trimmed) {
-      return async () => [];
-    }
-    return (signal?: AbortSignal) => fetchProductDetailBySlug(trimmed, signal);
-  }, [productSlug]);
-
-  const { series, loading, error, reload } = useProductPricing(loader);
-
-  return {
-    product: series[0] ?? null,
-    loading,
-    error,
-    reload,
-  };
+export const useProductDetail = (slug: string) => {
+  const loadProduct = useCallback(async (signal: AbortSignal) => {
+    const rows = await fetchProductDetailBySlug(slug, signal);
+    return signal.aborted ? null : buildProductSeries(rows)[0] ?? null;
+  }, [slug]);
+  const { value: product, loading, error, reload } = useAsyncResource(loadProduct, null);
+  return { product, loading, error, reload };
 };

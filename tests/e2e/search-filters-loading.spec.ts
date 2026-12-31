@@ -1,6 +1,30 @@
 import { expect, test } from "playwright/test";
 import { baseCatalogRow as catalogRow, mockSearchPageApi } from "./apiMocks";
 
+test("partial filter metadata preserves fallback groups and clears obsolete price bounds", async ({ page }) => {
+  await mockSearchPageApi(page);
+  await page.route("**/api/v1/meta/filter-options**", route => route.fulfill({
+    json: { player_ranges: [{ value: "2-4", label: "Two to four" }], age_ratings: [] },
+  }));
+  await page.route("**/api/v1/meta/price-range**", route => {
+    const filtered = new URL(route.request().url()).searchParams.has("players");
+    return route.fulfill({ json: { min_price: 10.9, max_price: filtered ? null : 150.1 } });
+  });
+
+  await page.goto("/deskove-hry");
+  const slider = page.getByRole("slider");
+  await expect(slider.first()).toHaveAttribute("min", "10");
+  await expect(slider.last()).toHaveAttribute("max", "151");
+  await expect(page.getByRole("checkbox", { name: "Two to four" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "6+" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Skladem" })).toBeVisible();
+  const nextRange = page.waitForResponse(response => response.url().includes("price-range?players=2-4"));
+  await page.getByRole("checkbox", { name: "Two to four" }).check();
+  await nextRange;
+  await expect(slider).toHaveCount(0);
+  await expect(page.getByRole("spinbutton")).toHaveCount(2);
+});
+
 test("filter metadata comes from API and reset clears active filters", async ({ page }) => {
   const filterOptionUrls: string[] = [];
   const priceRangeUrls: string[] = [];

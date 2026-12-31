@@ -168,8 +168,6 @@ export interface SupplementaryParameter {
   value: string;
 }
 
-export type ProductFetcher = (signal?: AbortSignal) => Promise<ProductRow[]>;
-
 export interface PriceRangeResponse {
   min_price: number | null;
   max_price: number | null;

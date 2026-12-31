@@ -42,9 +42,9 @@ SEO canonical link with the resolved canonical slug.
 - Runtime does not use browser-side direct PostgREST/Supabase reads for catalog/search/detail.
 - Runtime API calls are organized through shared client/config modules (`src/services/api/*`).
 - API requests retry for transient failures (HTTP 429/5xx and network errors).
-- Search requests are cancelable; stale in-flight requests are aborted when query/filter changes.
-- Product detail requests use the same stale-response protection; changing the
-  slug clears the previous product before canonical URL reconciliation.
+- `useAsyncResource` cancels obsolete loads for search, catalog results,
+  metadata, homepage sections and product detail. Changing the slug clears
+  the previous product before canonical URL reconciliation.
 - Core API usage:
   - Catalog/filter: `/api/v1/catalog`
   - Homepage collections and catalog grid: `/api/v1/catalog?view=cards`
@@ -152,7 +152,9 @@ SEO canonical link with the resolved canonical slug.
   moves the nearest handle. Dragging or using the keyboard changes only the
   selected bound. The handles stop at each other and remain individually
   accessible when both bounds have the same price.
-- Filter options and price bounds are fetched from metadata endpoints, not a full in-browser catalog preload.
+- Filter metadata loads independently of results. Each missing or empty option
+  group uses its static labels. Price bounds are rounded outward and hidden
+  while loading, on failure or if either endpoint is null.
 - Catalog, suggestions, landing product blocks, and product detail display a
   localized error with retry after API retries are exhausted. Failed requests
   clear their product results; no sample products, offers, or history are

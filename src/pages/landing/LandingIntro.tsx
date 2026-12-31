@@ -3,7 +3,7 @@ import { SkeletonImage } from "../../components/skeleton";
 import { SkeletonBlock } from "../../components/skeleton/SkeletonBlock";
 import { Icon } from "../../components/ui/Icon";
 import { useAsyncResource } from "../../hooks/useAsyncResource";
-import { useCatalogOverview } from "../../hooks/useCatalogOverview";
+import { fetchCatalogOverview } from "../../services/api/catalogApi";
 import { useTranslation } from "../../hooks/useTranslation";
 import { buildCatalogStatePath, readCatalogSelection } from "../../routing/catalogState";
 import { buildProductDetailPath } from "../../routing/routes";
@@ -63,7 +63,7 @@ const inStockPath = buildCatalogStatePath("", { ...readCatalogSelection(""), ava
 
 const CatalogCounts = ({ onNavigatePath }: Pick<IntroProps, "onNavigatePath">) => {
   const { t, locale } = useTranslation();
-  const overview = useCatalogOverview();
+  const { value: overview } = useAsyncResource(fetchCatalogOverview, null);
   if (!overview || !Number.isSafeInteger(overview.total) || overview.total < 0) return null;
   const { total, available } = overview;
   const showAvailable = Number.isSafeInteger(available) && available >= 0 && available <= total;
