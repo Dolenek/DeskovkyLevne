@@ -119,8 +119,8 @@ func (s *Service) writeCache(ctx context.Context, key string, value any, ttl tim
 }
 
 func (s *Service) namespacedCacheKey(key string) string {
-	if s.cacheNamespace == "" {
+	if s.cacheOptions.Namespace == "" {
 		return key
 	}
-	return s.cacheNamespace + ":" + key
+	return s.cacheOptions.Namespace + ":" + key
 }

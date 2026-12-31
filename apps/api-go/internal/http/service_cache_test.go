@@ -10,7 +10,7 @@ import (
 )
 
 func TestSingleflightLoadSurvivesLeaderCancellation(t *testing.T) {
-	service := &Service{cacheNamespace: "test"}
+	service := newTestService(nil, nil, nil)
 	loadStarted := make(chan struct{})
 	releaseLoad := make(chan struct{})
 	var startSignal sync.Once
@@ -69,7 +69,7 @@ func TestEncodedJoinKeepsOpaqueProductCodeSetsDistinct(t *testing.T) {
 func TestFetchCachedUsesValidHitWithoutCallingLoader(t *testing.T) {
 	cacheClient := newRecordingCache()
 	cacheClient.values["test:answer"] = "42"
-	service := &Service{cacheClient: cacheClient, cacheNamespace: "test"}
+	service := newTestService(nil, nil, cacheClient)
 	loadCalls := 0
 
 	value, err := fetchCached(
@@ -114,7 +114,7 @@ func TestFetchCachedRecoversFromInvalidJSONAndCacheReadErrors(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			cacheClient := newRecordingCache()
 			testCase.configure(cacheClient)
-			service := &Service{cacheClient: cacheClient, cacheNamespace: "test"}
+			service := newTestService(nil, nil, cacheClient)
 			loadCalls := 0
 
 			value, err := fetchCached(
@@ -137,7 +137,7 @@ func TestFetchCachedRecoversFromInvalidJSONAndCacheReadErrors(t *testing.T) {
 func TestFetchCachedIgnoresCacheWriteFailure(t *testing.T) {
 	cacheClient := newRecordingCache()
 	cacheClient.setError = errors.New("redis read-only")
-	service := &Service{cacheClient: cacheClient, cacheNamespace: "test"}
+	service := newTestService(nil, nil, cacheClient)
 
 	value, err := fetchCached(
 		context.Background(), service, "numbers", "answer", time.Minute,
@@ -150,7 +150,7 @@ func TestFetchCachedIgnoresCacheWriteFailure(t *testing.T) {
 
 func TestFetchCachedDoesNotCacheLoaderErrors(t *testing.T) {
 	cacheClient := newRecordingCache()
-	service := &Service{cacheClient: cacheClient, cacheNamespace: "test"}
+	service := newTestService(nil, nil, cacheClient)
 	loadError := errors.New("database unavailable")
 
 	value, err := fetchCached(

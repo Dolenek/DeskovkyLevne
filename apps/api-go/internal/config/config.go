@@ -1,6 +1,7 @@
 package config
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"net/netip"
@@ -13,7 +14,6 @@ import (
 type Config struct {
 	ServerAddress          string
 	DatabaseURL            string
-	FrontendOrigin         string
 	CatalogSummaryRelation string
 	ReadTimeout            time.Duration
 	ReadHeaderTimeout      time.Duration
@@ -21,122 +21,146 @@ type Config struct {
 	IdleTimeout            time.Duration
 	MaxHeaderBytes         int
 	MaxPageSize            int
-	TrustedProxyCIDRs      []netip.Prefix
 	RedisAddr              string
 	RedisPassword          string
 	RedisDB                int
+	Pool                   PoolOptions
+	Router                 RouterOptions
+	Cache                  CacheOptions
+}
 
-	DatabaseRole      string
-	DBMaxConns        int32
-	DBMinConns        int32
-	DBMaxConnIdleTime time.Duration
-	DBMaxConnLifetime time.Duration
-	DBSimpleProtocol  bool
+type PoolOptions struct {
+	DatabaseRole    string
+	MaxConns        int32
+	MinConns        int32
+	MaxConnIdleTime time.Duration
+	MaxConnLifetime time.Duration
+	SimpleProtocol  bool
+}
 
-	HealthTimeout     time.Duration
-	ReadyTimeout      time.Duration
-	CatalogTimeout    time.Duration
-	SearchTimeout     time.Duration
-	ProductTimeout    time.Duration
-	DiscountsTimeout  time.Duration
-	MetadataTimeout   time.Duration
-	PriceRangeTimeout time.Duration
+type RouterOptions struct {
+	AllowedOrigin     string
+	TrustedProxyCIDRs []netip.Prefix
+	Timeouts          RouteTimeouts
+}
 
-	CacheNamespace     string
-	CacheTTLCatalog    time.Duration
-	CacheTTLSearch     time.Duration
-	CacheTTLProduct    time.Duration
-	CacheTTLDiscounts  time.Duration
-	CacheTTLPriceRange time.Duration
+type RouteTimeouts struct {
+	Health     time.Duration
+	Ready      time.Duration
+	Catalog    time.Duration
+	Search     time.Duration
+	Product    time.Duration
+	Discounts  time.Duration
+	Metadata   time.Duration
+	PriceRange time.Duration
+}
+
+type CacheOptions struct {
+	Namespace     string
+	CatalogTTL    time.Duration
+	SearchTTL     time.Duration
+	ProductTTL    time.Duration
+	DiscountsTTL  time.Duration
+	PriceRangeTTL time.Duration
 }
 
 func Load() (Config, error) {
-	cfg := Config{}
-	applyServerConfig(&cfg)
-	applyDatabaseConfig(&cfg)
-	applyRouteTimeouts(&cfg)
-	applyCacheConfig(&cfg)
-	trustedProxyCIDRs, err := readCIDRs("API_TRUSTED_PROXY_CIDRS")
+	proxies, err := readCIDRs("API_TRUSTED_PROXY_CIDRS")
 	if err != nil {
 		return Config{}, err
 	}
-	cfg.TrustedProxyCIDRs = trustedProxyCIDRs
-	return normalizeConfig(cfg)
-}
-
-func applyServerConfig(cfg *Config) {
-	cfg.ServerAddress = getenv("API_ADDRESS", ":8080")
-	cfg.FrontendOrigin = getenv("FRONTEND_ORIGIN", "http://localhost:5173")
-	cfg.CatalogSummaryRelation = getenv(
-		"API_CATALOG_SUMMARY_RELATION", "public.catalog_slug_state",
-	)
-	cfg.ReadTimeout = readDuration("API_READ_TIMEOUT", 10*time.Second)
-	cfg.ReadHeaderTimeout = readDuration("API_READ_HEADER_TIMEOUT", 5*time.Second)
-	cfg.WriteTimeout = readDuration("API_WRITE_TIMEOUT", 15*time.Second)
-	cfg.IdleTimeout = readDuration("API_IDLE_TIMEOUT", 60*time.Second)
-	cfg.MaxHeaderBytes = readInt("API_MAX_HEADER_BYTES", 32*1024)
-	cfg.MaxPageSize = readInt("API_MAX_PAGE_SIZE", 200)
-}
-
-func applyDatabaseConfig(cfg *Config) {
-	cfg.DatabaseURL = strings.TrimSpace(os.Getenv("DATABASE_URL"))
-	cfg.DatabaseRole = getenv("API_DATABASE_ROLE", "tlamasite_api")
-	cfg.DBMaxConns = readInt32("API_DB_MAX_CONNS", 30)
-	cfg.DBMinConns = readInt32("API_DB_MIN_CONNS", 5)
-	cfg.DBMaxConnIdleTime = readDuration("API_DB_MAX_CONN_IDLE", 5*time.Minute)
-	cfg.DBMaxConnLifetime = readDuration("API_DB_MAX_CONN_LIFETIME", 2*time.Hour)
-	cfg.DBSimpleProtocol = readBool("API_DB_SIMPLE_PROTOCOL", true)
-}
-
-func applyRouteTimeouts(cfg *Config) {
-	cfg.HealthTimeout = readDuration("API_TIMEOUT_HEALTH", 2*time.Second)
-	cfg.ReadyTimeout = readDuration("API_TIMEOUT_READY", 2*time.Second)
-	cfg.CatalogTimeout = readDuration("API_TIMEOUT_CATALOG", 6*time.Second)
-	cfg.SearchTimeout = readDuration("API_TIMEOUT_SEARCH", 3*time.Second)
-	cfg.ProductTimeout = readDuration("API_TIMEOUT_PRODUCT", 6*time.Second)
-	cfg.DiscountsTimeout = readDuration("API_TIMEOUT_DISCOUNTS", 4*time.Second)
-	cfg.MetadataTimeout = readDuration("API_TIMEOUT_METADATA", 4*time.Second)
-	cfg.PriceRangeTimeout = readDuration("API_TIMEOUT_PRICE_RANGE", 4*time.Second)
-}
-
-func applyCacheConfig(cfg *Config) {
-	cfg.RedisAddr = strings.TrimSpace(os.Getenv("REDIS_ADDR"))
-	cfg.RedisPassword = os.Getenv("REDIS_PASSWORD")
-	cfg.RedisDB = readInt("REDIS_DB", 0)
-	cfg.CacheNamespace = getenv("API_CACHE_NAMESPACE", "api-v5")
-	cfg.CacheTTLCatalog = readDuration("API_CACHE_TTL_CATALOG", 120*time.Second)
-	cfg.CacheTTLSearch = readDuration("API_CACHE_TTL_SEARCH", 60*time.Second)
-	cfg.CacheTTLProduct = readDuration("API_CACHE_TTL_PRODUCT", 300*time.Second)
-	cfg.CacheTTLDiscounts = readDuration("API_CACHE_TTL_DISCOUNTS", 60*time.Second)
-	cfg.CacheTTLPriceRange = readDuration("API_CACHE_TTL_PRICE_RANGE", 180*time.Second)
-}
-
-func normalizeConfig(cfg Config) (Config, error) {
-	if cfg.DatabaseURL == "" {
+	databaseURL := strings.TrimSpace(os.Getenv("DATABASE_URL"))
+	if databaseURL == "" {
 		return Config{}, errors.New("DATABASE_URL is required")
 	}
-	if cfg.MaxPageSize < 10 {
-		cfg.MaxPageSize = 10
+	return Config{
+		DatabaseURL:            databaseURL,
+		ServerAddress:          getenv("API_ADDRESS", ":8080"),
+		CatalogSummaryRelation: getenv("API_CATALOG_SUMMARY_RELATION", "public.catalog_slug_state"),
+		ReadTimeout:            readDuration("API_READ_TIMEOUT", 10*time.Second),
+		ReadHeaderTimeout:      readDuration("API_READ_HEADER_TIMEOUT", 5*time.Second),
+		WriteTimeout:           readDuration("API_WRITE_TIMEOUT", 15*time.Second),
+		IdleTimeout:            readDuration("API_IDLE_TIMEOUT", 60*time.Second),
+		MaxHeaderBytes:         max(8*1024, readValue("API_MAX_HEADER_BYTES", 32*1024, strconv.Atoi)),
+		MaxPageSize:            max(10, readValue("API_MAX_PAGE_SIZE", 200, strconv.Atoi)),
+		RedisAddr:              strings.TrimSpace(os.Getenv("REDIS_ADDR")),
+		RedisPassword:          os.Getenv("REDIS_PASSWORD"),
+		RedisDB:                readValue("REDIS_DB", 0, strconv.Atoi),
+		Pool:                   readPool(),
+		Router: RouterOptions{
+			AllowedOrigin:     getenv("FRONTEND_ORIGIN", "http://localhost:5173"),
+			TrustedProxyCIDRs: proxies,
+			Timeouts:          readTimeouts(),
+		},
+		Cache: readCache(),
+	}, nil
+}
+
+func readPool() PoolOptions {
+	maxConns := max(1, readInt32("API_DB_MAX_CONNS", 30))
+	return PoolOptions{
+		DatabaseRole:    getenv("API_DATABASE_ROLE", "tlamasite_api"),
+		MaxConns:        maxConns,
+		MinConns:        min(maxConns, max(0, readInt32("API_DB_MIN_CONNS", 5))),
+		MaxConnIdleTime: readDuration("API_DB_MAX_CONN_IDLE", 5*time.Minute),
+		MaxConnLifetime: readDuration("API_DB_MAX_CONN_LIFETIME", 2*time.Hour),
+		SimpleProtocol:  readValue("API_DB_SIMPLE_PROTOCOL", true, strconv.ParseBool),
 	}
-	if cfg.MaxHeaderBytes < 8*1024 {
-		cfg.MaxHeaderBytes = 8 * 1024
+}
+
+func readTimeouts() RouteTimeouts {
+	return RouteTimeouts{
+		Health:     readDuration("API_TIMEOUT_HEALTH", 2*time.Second),
+		Ready:      readDuration("API_TIMEOUT_READY", 2*time.Second),
+		Catalog:    readDuration("API_TIMEOUT_CATALOG", 6*time.Second),
+		Search:     readDuration("API_TIMEOUT_SEARCH", 3*time.Second),
+		Product:    readDuration("API_TIMEOUT_PRODUCT", 6*time.Second),
+		Discounts:  readDuration("API_TIMEOUT_DISCOUNTS", 4*time.Second),
+		Metadata:   readDuration("API_TIMEOUT_METADATA", 4*time.Second),
+		PriceRange: readDuration("API_TIMEOUT_PRICE_RANGE", 4*time.Second),
 	}
-	if cfg.DBMaxConns < 1 {
-		cfg.DBMaxConns = 1
+}
+
+func readCache() CacheOptions {
+	return CacheOptions{
+		Namespace:     getenv("API_CACHE_NAMESPACE", "api-v5"),
+		CatalogTTL:    readTTL("API_CACHE_TTL_CATALOG", 120*time.Second),
+		SearchTTL:     readTTL("API_CACHE_TTL_SEARCH", 60*time.Second),
+		ProductTTL:    readTTL("API_CACHE_TTL_PRODUCT", 300*time.Second),
+		DiscountsTTL:  readTTL("API_CACHE_TTL_DISCOUNTS", 60*time.Second),
+		PriceRangeTTL: readTTL("API_CACHE_TTL_PRICE_RANGE", 180*time.Second),
 	}
-	if cfg.DBMinConns < 0 {
-		cfg.DBMinConns = 0
+}
+
+func readTTL(key string, fallback time.Duration) time.Duration {
+	if ttl := readDuration(key, fallback); ttl > 0 {
+		return ttl
 	}
-	if cfg.DBMinConns > cfg.DBMaxConns {
-		cfg.DBMinConns = cfg.DBMaxConns
+	return fallback
+}
+
+func readDuration(key string, fallback time.Duration) time.Duration {
+	return readValue(key, fallback, time.ParseDuration)
+}
+
+func readValue[T any](key string, fallback T, parse func(string) (T, error)) T {
+	value, err := parse(strings.TrimSpace(os.Getenv(key)))
+	if err != nil {
+		return fallback
 	}
-	if cfg.CacheNamespace == "" {
-		cfg.CacheNamespace = "api-v5"
+	return value
+}
+
+func readInt32(key string, fallback int32) int32 {
+	value, err := strconv.ParseInt(strings.TrimSpace(os.Getenv(key)), 10, 32)
+	if err != nil {
+		return fallback
 	}
-	if cfg.CatalogSummaryRelation == "" {
-		cfg.CatalogSummaryRelation = "public.catalog_slug_state"
-	}
-	return cfg, nil
+	return int32(value)
+}
+
+func getenv(key, fallback string) string {
+	return cmp.Or(strings.TrimSpace(os.Getenv(key)), fallback)
 }
 
 func readCIDRs(key string) ([]netip.Prefix, error) {
@@ -153,60 +177,4 @@ func readCIDRs(key string) ([]netip.Prefix, error) {
 		prefixes = append(prefixes, prefix.Masked())
 	}
 	return prefixes, nil
-}
-
-func getenv(key, fallback string) string {
-	value := strings.TrimSpace(os.Getenv(key))
-	if value == "" {
-		return fallback
-	}
-	return value
-}
-
-func readInt(key string, fallback int) int {
-	raw := strings.TrimSpace(os.Getenv(key))
-	if raw == "" {
-		return fallback
-	}
-	parsed, err := strconv.Atoi(raw)
-	if err != nil {
-		return fallback
-	}
-	return parsed
-}
-
-func readDuration(key string, fallback time.Duration) time.Duration {
-	raw := strings.TrimSpace(os.Getenv(key))
-	if raw == "" {
-		return fallback
-	}
-	parsed, err := time.ParseDuration(raw)
-	if err != nil {
-		return fallback
-	}
-	return parsed
-}
-
-func readInt32(key string, fallback int32) int32 {
-	raw := strings.TrimSpace(os.Getenv(key))
-	if raw == "" {
-		return fallback
-	}
-	parsed, err := strconv.ParseInt(raw, 10, 32)
-	if err != nil {
-		return fallback
-	}
-	return int32(parsed)
-}
-
-func readBool(key string, fallback bool) bool {
-	raw := strings.TrimSpace(os.Getenv(key))
-	if raw == "" {
-		return fallback
-	}
-	parsed, err := strconv.ParseBool(raw)
-	if err != nil {
-		return fallback
-	}
-	return parsed
 }

@@ -4,22 +4,9 @@ import (
 	"context"
 	"errors"
 	"testing"
-	"time"
 
 	"tlamasite/apps/api-go/internal/catalog"
 )
-
-func TestNormalizeServiceOptionsAppliesDefaults(t *testing.T) {
-	normalized := normalizeServiceOptions(ServiceOptions{})
-	if normalized.CacheNamespace != "api-v5" {
-		t.Fatalf("unexpected namespace %q", normalized.CacheNamespace)
-	}
-	if normalized.CacheTTL.Catalog != 120*time.Second ||
-		normalized.CacheTTL.Product != 300*time.Second ||
-		normalized.CacheTTL.PriceRange != 180*time.Second {
-		t.Fatalf("unexpected default TTLs: %#v", normalized.CacheTTL)
-	}
-}
 
 func TestCatalogCachesSuccessfulRepositoryResponse(t *testing.T) {
 	cacheClient := newRecordingCache()

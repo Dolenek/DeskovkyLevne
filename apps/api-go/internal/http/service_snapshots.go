@@ -9,7 +9,7 @@ import (
 
 func (s *Service) ProductDetail(ctx context.Context, slug string, historyPoints int) (snapshots.ProductDetail, error) {
 	key := productCacheKey(slug, historyPoints)
-	result, err := fetchCached(ctx, s, "product", key, s.cacheTTL.Product,
+	result, err := fetchCached(ctx, s, "product", key, s.cacheOptions.ProductTTL,
 		func(loadCtx context.Context) (productDetailCacheResponse, error) {
 			detail, err := s.snapshotRepo.BySlug(loadCtx, slug, historyPoints)
 			return productDetailCacheResponse{Detail: detail}, err
@@ -19,7 +19,7 @@ func (s *Service) ProductDetail(ctx context.Context, slug string, historyPoints 
 
 func (s *Service) RecentDiscounts(ctx context.Context, limit int) ([]snapshots.RecentDiscount, error) {
 	key := fmt.Sprintf("discounts:%d", limit)
-	result, err := fetchCached(ctx, s, "discounts", key, s.cacheTTL.Discounts,
+	result, err := fetchCached(ctx, s, "discounts", key, s.cacheOptions.DiscountsTTL,
 		func(loadCtx context.Context) (rowsResponse[snapshots.RecentDiscount], error) {
 			rows, err := s.snapshotRepo.RecentDiscounts(loadCtx, limit)
 			return rowsResponse[snapshots.RecentDiscount]{Rows: rows}, err

@@ -7,6 +7,7 @@ import (
 
 	"tlamasite/apps/api-go/internal/cache"
 	"tlamasite/apps/api-go/internal/catalog"
+	"tlamasite/apps/api-go/internal/config"
 	"tlamasite/apps/api-go/internal/snapshots"
 )
 
@@ -153,11 +154,9 @@ func newTestService(
 	if cacheClient != nil {
 		effectiveCache = cacheClient
 	}
-	return NewService(catalogRepo, snapshotRepo, effectiveCache, ServiceOptions{
-		CacheNamespace: "test",
-		CacheTTL: CacheTTLConfig{
-			Catalog: time.Minute, Search: time.Minute, Product: time.Minute,
-			Discounts: time.Minute, PriceRange: time.Minute,
-		},
+	return NewService(catalogRepo, snapshotRepo, effectiveCache, config.CacheOptions{
+		Namespace:  "test",
+		CatalogTTL: time.Minute, SearchTTL: time.Minute, ProductTTL: time.Minute,
+		DiscountsTTL: time.Minute, PriceRangeTTL: time.Minute,
 	})
 }

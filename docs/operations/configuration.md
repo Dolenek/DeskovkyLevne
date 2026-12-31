@@ -93,6 +93,10 @@ also requires a matching `VITE_API_PROXY_TARGET`. See
 - `GOGC` (compose default `50`)
 
 ### DB Pool
+
+The API enforces at least one maximum connection and clamps the minimum
+connection count between zero and that maximum.
+
 - `API_DATABASE_ROLE` (default `tlamasite_api`; safely applied with `SET ROLE`
   after every successful connection)
 - `API_DB_MAX_CONNS` (compose default `10`; application default `30`)
@@ -102,6 +106,10 @@ also requires a matching `VITE_API_PROXY_TARGET`. See
 - `API_DB_SIMPLE_PROTOCOL` (default `true`)
 
 ### Route Timeouts
+
+A zero or negative duration disables the timeout for that route. Missing or
+invalid durations use the listed defaults.
+
 - `API_TIMEOUT_HEALTH` (default `2s`)
 - `API_TIMEOUT_READY` (default `2s`)
 - `API_TIMEOUT_CATALOG` (default `6s`)
@@ -122,6 +130,9 @@ healthcheck passes. A standalone API can omit `REDIS_ADDR`; cache-backed
 endpoints then continue to work directly against PostgreSQL.
 
 ### API Cache Controls
+
+Missing, invalid, zero and negative TTLs all use the listed defaults.
+
 - `API_CACHE_NAMESPACE` (default `api-v5`)
 - `API_CACHE_TTL_CATALOG` (default `120s`)
 - `API_CACHE_TTL_SEARCH` (default `60s`)

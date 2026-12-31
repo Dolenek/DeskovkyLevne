@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"tlamasite/apps/api-go/internal/config"
 )
 
 func TestSetRoleStatementQuotesRoleName(t *testing.T) {
@@ -16,7 +18,7 @@ func TestSetRoleStatementQuotesRoleName(t *testing.T) {
 }
 
 func TestBuildPoolConfigAppliesSecurityAndLifetimeOptions(t *testing.T) {
-	options := PoolOptions{
+	options := config.PoolOptions{
 		DatabaseRole:    `api"role`,
 		MaxConns:        18,
 		MinConns:        4,
@@ -46,7 +48,7 @@ func TestBuildPoolConfigAppliesSecurityAndLifetimeOptions(t *testing.T) {
 func TestBuildPoolConfigLeavesRoleCallbackUnsetWhenRoleIsEmpty(t *testing.T) {
 	config, err := buildPoolConfig(
 		"postgres://localhost/tlamasite",
-		PoolOptions{MinConns: -1},
+		config.PoolOptions{MinConns: -1},
 	)
 	if err != nil {
 		t.Fatalf("build pool config: %v", err)
@@ -57,7 +59,7 @@ func TestBuildPoolConfigLeavesRoleCallbackUnsetWhenRoleIsEmpty(t *testing.T) {
 }
 
 func TestBuildPoolConfigRejectsInvalidDatabaseURL(t *testing.T) {
-	if _, err := buildPoolConfig("://invalid", PoolOptions{}); err == nil {
+	if _, err := buildPoolConfig("://invalid", config.PoolOptions{}); err == nil {
 		t.Fatal("expected invalid database URL to fail")
 	}
 }

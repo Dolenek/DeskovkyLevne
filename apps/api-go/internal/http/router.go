@@ -3,32 +3,16 @@ package http
 import (
 	"log/slog"
 	"net/http"
-	"net/netip"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
+
+	"tlamasite/apps/api-go/internal/config"
 )
 
-type RouteTimeouts struct {
-	Health     time.Duration
-	Ready      time.Duration
-	Catalog    time.Duration
-	Search     time.Duration
-	Product    time.Duration
-	Discounts  time.Duration
-	Metadata   time.Duration
-	PriceRange time.Duration
-}
-
-type RouterOptions struct {
-	AllowedOrigin     string
-	Timeouts          RouteTimeouts
-	TrustedProxyCIDRs []netip.Prefix
-}
-
-func NewRouter(handler *Handler, options RouterOptions) http.Handler {
+func NewRouter(handler *Handler, options config.RouterOptions) http.Handler {
 	router := chi.NewRouter()
 	router.Use(trustedClientIP(options.TrustedProxyCIDRs))
 	router.Use(middleware.RequestID)

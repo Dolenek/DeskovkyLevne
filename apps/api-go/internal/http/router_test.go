@@ -8,10 +8,11 @@ import (
 	"time"
 
 	"tlamasite/apps/api-go/internal/catalog"
+	"tlamasite/apps/api-go/internal/config"
 )
 
 func TestRouterExposesCurrentEndpointsOnly(t *testing.T) {
-	router := NewRouter(NewHandler(&fakeService{}, 200), RouterOptions{
+	router := NewRouter(NewHandler(&fakeService{}, 200), config.RouterOptions{
 		AllowedOrigin: "*",
 	})
 	tests := []struct {
@@ -47,9 +48,9 @@ func TestRouterEnforcesCatalogDeadline(t *testing.T) {
 			return nil, 0, ctx.Err()
 		},
 	}
-	router := NewRouter(NewHandler(service, 200), RouterOptions{
+	router := NewRouter(NewHandler(service, 200), config.RouterOptions{
 		AllowedOrigin: "*",
-		Timeouts:      RouteTimeouts{Catalog: 20 * time.Millisecond},
+		Timeouts:      config.RouteTimeouts{Catalog: 20 * time.Millisecond},
 	})
 	recorder := httptest.NewRecorder()
 	startedAt := time.Now()

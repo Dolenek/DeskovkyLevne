@@ -2,22 +2,14 @@ package db
 
 import (
 	"context"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"tlamasite/apps/api-go/internal/config"
 )
 
-type PoolOptions struct {
-	DatabaseRole    string
-	MaxConns        int32
-	MinConns        int32
-	MaxConnIdleTime time.Duration
-	MaxConnLifetime time.Duration
-	SimpleProtocol  bool
-}
-
-func NewPool(ctx context.Context, databaseURL string, options PoolOptions) (*pgxpool.Pool, error) {
+func NewPool(ctx context.Context, databaseURL string, options config.PoolOptions) (*pgxpool.Pool, error) {
 	cfg, err := buildPoolConfig(databaseURL, options)
 	if err != nil {
 		return nil, err
@@ -25,7 +17,7 @@ func NewPool(ctx context.Context, databaseURL string, options PoolOptions) (*pgx
 	return pgxpool.NewWithConfig(ctx, cfg)
 }
 
-func buildPoolConfig(databaseURL string, options PoolOptions) (*pgxpool.Config, error) {
+func buildPoolConfig(databaseURL string, options config.PoolOptions) (*pgxpool.Config, error) {
 	cfg, err := pgxpool.ParseConfig(databaseURL)
 	if err != nil {
 		return nil, err

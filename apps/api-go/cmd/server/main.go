@@ -39,7 +39,7 @@ func run() error {
 		return err
 	}
 
-	pool, err := openPool(context.Background(), cfg)
+	pool, err := db.NewPool(context.Background(), cfg.DatabaseURL, cfg.Pool)
 	if err != nil {
 		return err
 	}
@@ -50,17 +50,6 @@ func run() error {
 		defer cacheClient.Close()
 	}
 	return serve(buildServer(cfg, buildHandler(cfg, pool, cacheClient)))
-}
-
-func openPool(ctx context.Context, cfg config.Config) (*pgxpool.Pool, error) {
-	return db.NewPool(ctx, cfg.DatabaseURL, db.PoolOptions{
-		DatabaseRole:    cfg.DatabaseRole,
-		MaxConns:        cfg.DBMaxConns,
-		MinConns:        cfg.DBMinConns,
-		MaxConnIdleTime: cfg.DBMaxConnIdleTime,
-		MaxConnLifetime: cfg.DBMaxConnLifetime,
-		SimpleProtocol:  cfg.DBSimpleProtocol,
-	})
 }
 
 func buildHandler(
@@ -74,16 +63,7 @@ func buildHandler(
 		}),
 		snapshots.NewRepository(pool),
 		cacheClient,
-		api.ServiceOptions{
-			CacheNamespace: cfg.CacheNamespace,
-			CacheTTL: api.CacheTTLConfig{
-				Catalog:    cfg.CacheTTLCatalog,
-				Search:     cfg.CacheTTLSearch,
-				Product:    cfg.CacheTTLProduct,
-				Discounts:  cfg.CacheTTLDiscounts,
-				PriceRange: cfg.CacheTTLPriceRange,
-			},
-		},
+		cfg.Cache,
 	)
 	return api.NewHandler(service, cfg.MaxPageSize, api.BuildInfo{
 		Version: version,
@@ -94,17 +74,8 @@ func buildHandler(
 
 func buildServer(cfg config.Config, handler *api.Handler) *http.Server {
 	return &http.Server{
-		Addr: cfg.ServerAddress,
-		Handler: api.NewRouter(handler, api.RouterOptions{
-			AllowedOrigin:     cfg.FrontendOrigin,
-			TrustedProxyCIDRs: cfg.TrustedProxyCIDRs,
-			Timeouts: api.RouteTimeouts{
-				Health: cfg.HealthTimeout, Ready: cfg.ReadyTimeout,
-				Catalog: cfg.CatalogTimeout, Search: cfg.SearchTimeout,
-				Product: cfg.ProductTimeout, Discounts: cfg.DiscountsTimeout,
-				Metadata: cfg.MetadataTimeout, PriceRange: cfg.PriceRangeTimeout,
-			},
-		}),
+		Addr:              cfg.ServerAddress,
+		Handler:           api.NewRouter(handler, cfg.Router),
 		ReadTimeout:       cfg.ReadTimeout,
 		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
 		WriteTimeout:      cfg.WriteTimeout,
